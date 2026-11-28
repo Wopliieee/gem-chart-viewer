@@ -23,96 +23,217 @@
   }
   .app { display: flex; flex-direction: column; width: 100%; height: 100%; }
   .bar {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-    padding: 7px 10px; background: var(--ui-panel); border-bottom: 1px solid var(--ui-border);
-    z-index: 5;
+    display: flex; flex-wrap: nowrap; align-items: center; gap: 5px;
+    padding: 5px 8px; min-height: 40px;
+    background: var(--ui-panel); border-bottom: 1px solid var(--ui-border);
+    overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+    z-index: 10; flex: none;
   }
-  .brandWrap {
-    display: inline-flex; align-items: center; gap: 7px; padding-right: 4px;
-    font-weight: 700; font-size: 13px; letter-spacing: .2px; color: var(--ui-text);
-  }
+  .bar::-webkit-scrollbar { display: none; }
   .brandMark {
     width: 22px; height: 22px; border-radius: 6px; background: var(--ui-accent);
     color: #fffdf7; display: inline-flex; align-items: center; justify-content: center;
-    font-family: Georgia, serif; font-weight: 700; font-size: 13px;
+    font-family: Georgia, serif; font-weight: 700; font-size: 13px; flex: none;
   }
   .symPill {
-    font-size: 12px; font-weight: 700; color: var(--ui-text);
+    font-size: 11.5px; font-weight: 700; color: var(--ui-text);
     background: var(--ui-panel2); border: 1px solid var(--ui-border);
-    border-radius: 7px; padding: 4px 9px; white-space: nowrap;
+    border-radius: 7px; padding: 4px 8px; white-space: nowrap; flex: none;
   }
+  #topPills { display: flex; gap: 4px; flex-wrap: nowrap; align-items: center; flex: none; }
   .pill {
     appearance: none; border: 1px solid var(--ui-border); background: var(--ui-panel2); color: var(--ui-text);
-    border-radius: 7px; padding: 4px 9px; font-size: 12px; font-weight: 600; cursor: pointer;
-    user-select: none; display: inline-flex; align-items: center; gap: 6px;
-    transition: background .12s, border-color .12s;
+    border-radius: 7px; padding: 4px 8px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    user-select: none; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex: none;
+    transition: background .12s, border-color .12s, color .12s;
   }
   .pill:hover { border-color: #5b564b; }
   .pill.on { background: var(--ui-accent); border-color: var(--ui-accent); color: #fffdf7; }
   .pill.ghost { color: var(--ui-muted); }
-  .topDot { width: 8px; height: 8px; border-radius: 99px; display: inline-block; flex: none; }
-  .spacer { flex: 1 1 auto; }
+  .pill.icoBtn { padding: 4px 7px; min-width: 28px; justify-content: center; }
+  .pill svg { width: 14px; height: 14px; display: block; }
+  .topDot { width: 7px; height: 7px; border-radius: 99px; display: inline-block; flex: none; }
+  .spacer { flex: 1 1 8px; min-width: 4px; }
   .badge {
     font-size: 11px; color: var(--ui-muted); background: var(--ui-bg); border: 1px solid var(--ui-border);
-    padding: 3px 9px; border-radius: 99px; white-space: nowrap;
+    padding: 3px 8px; border-radius: 99px; white-space: nowrap; flex: none;
   }
-  .stage { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+
+  .stage { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; touch-action: none; }
   #tvChart { position: absolute; inset: 0; width: 100%; height: 100%; }
   #fiboOverlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
-  .watermark {
-    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-    font-size: clamp(28px, 7vw, 68px); font-weight: 800; letter-spacing: 3px;
-    pointer-events: none; user-select: none; z-index: 1; opacity: 0.08;
-  }
+
   .hud {
     position: absolute; left: 10px; top: 8px; pointer-events: none; z-index: 4;
-    border-radius: 8px; padding: 6px 10px; font-size: 11.5px; line-height: 1.45;
-    max-width: calc(100% - 90px); backdrop-filter: blur(4px);
+    border-radius: 8px; padding: 5px 9px; font-size: 11px; line-height: 1.4;
+    max-width: calc(100% - 92px); backdrop-filter: blur(4px);
     font-variant-numeric: tabular-nums;
+    transition: left .15s;
   }
+  .hud.withRail { left: 54px; max-width: calc(100% - 136px); }
   .hud.dark {
     background: rgba(19, 23, 34, 0.78); border: 1px solid rgba(255, 255, 255, 0.14); color: #e2e8f0;
   }
   .hud.light {
-    background: rgba(255, 255, 255, 0.86); border: 1px solid rgba(0, 0, 0, 0.15); color: #111827;
+    background: rgba(255, 255, 255, 0.88); border: 1px solid rgba(0, 0, 0, 0.16); color: #111827;
   }
+
+  /* Menu widoczności (Oczko) — fixed aby scroll nagłówka go nie ucinał */
+  .visMenu {
+    position: fixed; z-index: 40; min-width: 245px; max-width: calc(100vw - 16px);
+    max-height: calc(100vh - 60px); overflow-y: auto;
+    background: var(--ui-panel); color: var(--ui-text);
+    border: 1px solid var(--ui-border); border-radius: 10px;
+    padding: 10px 12px; box-shadow: 0 12px 30px rgba(0, 0, 0, .48);
+    display: flex; flex-direction: column; gap: 6px; font-size: 12px;
+  }
+  .visMenu strong { font-size: 12.5px; color: var(--ui-text); }
+  .visActions { display: flex; gap: 6px; margin-bottom: 2px; }
+  .visActions button {
+    flex: 1; appearance: none; border: 1px solid var(--ui-border); background: var(--ui-panel2);
+    color: var(--ui-text); border-radius: 6px; padding: 4px 6px; font-size: 11px; cursor: pointer;
+  }
+  .visActions button:hover { border-color: var(--ui-accent); }
+  .visMenu label {
+    display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; padding: 2px 0;
+  }
+  .visMenu input[type="checkbox"] { accent-color: var(--ui-accent); width: 14px; height: 14px; }
+
+  /* Pasek narzędzi rysowania GemTrader */
+  .drawTools {
+    position: absolute; left: 8px; top: 8px; z-index: 6;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 5px 4px; border-radius: 10px;
+    background: rgba(43, 42, 38, 0.92); border: 1px solid var(--ui-border);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .35); backdrop-filter: blur(6px);
+  }
+  .drawTool {
+    appearance: none; width: 28px; height: 28px; padding: 0;
+    border-radius: 7px; border: 1px solid transparent; background: transparent;
+    color: var(--ui-text); font-size: 13px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .drawTool:hover { background: var(--ui-panel2); border-color: var(--ui-border); }
+  .drawTool.active { background: var(--ui-accent); color: #fffdf7; border-color: var(--ui-accent); }
+  .drawTool:disabled { opacity: .35; cursor: default; }
+  .drawTool svg { width: 15px; height: 15px; display: block; }
+  .drawSep { width: 18px; height: 1px; background: var(--ui-border); margin: 2px 0; }
+  .drawColor {
+    width: 24px; height: 24px; border-radius: 6px; overflow: hidden; cursor: pointer;
+    border: 1px solid var(--ui-border); display: inline-flex; position: relative;
+  }
+  .drawColor input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .drawSwatch { width: 100%; height: 100%; display: block; background: #4a9eff; }
+
+  .drawTextEdit {
+    position: absolute; z-index: 25; display: flex; gap: 4px; align-items: center;
+    padding: 5px 6px; border-radius: 8px;
+    background: var(--ui-panel); border: 1px solid var(--ui-accent);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, .45);
+  }
+  .drawTextEdit input {
+    background: var(--ui-bg); color: var(--ui-text); border: 1px solid var(--ui-border);
+    border-radius: 6px; padding: 4px 8px; font-size: 12px; width: 180px; outline: none;
+  }
+  .drawTextEdit button {
+    appearance: none; background: var(--ui-accent); color: #fff; border: none;
+    border-radius: 6px; padding: 4px 9px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+
   .empty {
     position: absolute; inset: 0; display: flex; flex-direction: column;
     align-items: center; justify-content: center; text-align: center; padding: 24px;
-    color: var(--ui-muted); background: var(--ui-bg); z-index: 6;
+    color: var(--ui-muted); background: var(--ui-bg); z-index: 20;
   }
   .empty h2 { margin: 0 0 8px; color: var(--ui-text); font-size: 18px; }
   .empty p { margin: 4px 0; font-size: 13px; max-width: 480px; line-height: 1.5; }
   .hidden { display: none !important; }
-  @media (max-width: 640px) {
-    .bar { padding: 6px 8px; gap: 5px; }
-    .pill, .symPill { font-size: 11px; padding: 4px 7px; }
-    .hud { font-size: 10.5px; padding: 5px 8px; }
+
+  @media (max-width: 768px) {
+    .bar { padding: 4px 6px; min-height: 36px; gap: 4px; }
+    .pill, .symPill { font-size: 11px; padding: 3px 7px; }
+    .badge { font-size: 10px; padding: 2px 6px; }
+    .hud { left: 6px !important; top: 6px; font-size: 10px; padding: 3px 7px; max-width: calc(100% - 76px) !important; }
+    .drawTools {
+      left: 50%; top: auto; bottom: 8px; transform: translateX(-50%);
+      flex-direction: row; flex-wrap: nowrap; max-width: calc(100vw - 14px);
+      overflow-x: auto; scrollbar-width: none; padding: 4px 6px; gap: 3px;
+    }
+    .drawTools::-webkit-scrollbar { display: none; }
+    .drawSep { width: 1px; height: 18px; margin: 0 2px; }
+    .drawTool { width: 30px; height: 30px; flex: none; }
+    .drawColor { flex: none; }
   }
 </style>
 </head>
 <body>
 <div class="app">
   <header class="bar">
-    <span class="brandWrap"><span class="brandMark">M</span></span>
+    <span class="brandMark">M</span>
     <span class="symPill hidden" id="symBadge"></span>
-    <div id="topPills" style="display:flex;gap:5px;flex-wrap:wrap"></div>
-    <button type="button" class="pill on" id="togFibo">Fibo</button>
-    <button type="button" class="pill ghost" id="fitBtn">Dopasuj</button>
+    <div id="topPills"></div>
     <span class="spacer"></span>
-    <span class="badge" id="metaBadge">GemTrader · Wykres</span>
+    <button type="button" class="pill icoBtn" id="btnDrawToggle" title="Pokaż / ukryj narzędzia rysowania" aria-label="Narzędzia rysowania">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+    </button>
+    <button type="button" class="pill icoBtn" id="btnVis" title="Widoczność warstw wykresu" aria-label="Widoczność wykresu" aria-expanded="false">
+      <svg id="visIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+    </button>
+    <button type="button" class="pill ghost icoBtn" id="fitBtn" title="Dopasuj widok" aria-label="Dopasuj widok">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+    </button>
+    <span class="badge" id="metaBadge">Wykres</span>
   </header>
+
   <main class="stage" id="stage">
     <div id="tvChart"></div>
     <canvas id="fiboOverlay"></canvas>
-    <div class="watermark hidden" id="watermark"></div>
     <div class="hud dark hidden" id="hud"></div>
+
+    <div id="drawTools" class="drawTools hidden" title="Narzędzia rysowania — przytrzymaj Ctrl lub włącz magnes, aby przyciągać do OHLC świec">
+      <button type="button" class="drawTool active" data-tool="select" title="Kursor / zaznacz / edytuj (Delete usuwa)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 3l7 17 2.5-6.5L20 11 4 3Z"/></svg>
+      </button>
+      <button type="button" class="drawTool" data-tool="line" title="Linia trendu (Shift = 0°/45°/90°)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="5" y1="19" x2="19" y2="5"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/></svg>
+      </button>
+      <button type="button" class="drawTool" data-tool="fib" title="Zniesienia Fibonacciego">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 4h16M4 10h16M4 14h16M4 20h16M5 20 19 4"/></svg>
+      </button>
+      <button type="button" class="drawTool" data-tool="box" title="Prostokąt / strefa">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>
+      </button>
+      <button type="button" class="drawTool" data-tool="text" title="Tekst">T</button>
+      <span class="drawSep"></span>
+      <label class="drawColor" title="Kolor rysunku"><input type="color" id="drawColorInput" value="#4a9eff"><span class="drawSwatch" id="drawSwatch"></span></label>
+      <button type="button" class="drawTool" id="drawMagnet" title="Magnes OHLC świec">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 4v7a6 6 0 0 0 12 0V4"/><path d="M6 8h3M15 8h3"/></svg>
+      </button>
+      <button type="button" class="drawTool" id="drawStayActive" aria-pressed="false" title="Pozostań w trybie rysowania">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+      </button>
+      <span class="drawSep"></span>
+      <button type="button" class="drawTool" id="drawUndo" title="Cofnij (Ctrl/Cmd+Z)">↶</button>
+      <button type="button" class="drawTool" id="drawRedo" title="Ponów (Ctrl/Cmd+Shift+Z)">↷</button>
+      <button type="button" class="drawTool" id="drawDelete" title="Usuń zaznaczony (Delete)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+      </button>
+      <button type="button" class="drawTool" id="drawClear" title="Usuń wszystkie moje rysunki">✕</button>
+    </div>
+
+    <div id="drawTextEdit" class="drawTextEdit hidden">
+      <input type="text" id="drawTextInput" placeholder="Tekst adnotacji…" maxlength="200">
+      <button type="button" id="drawTextOk">OK</button>
+    </div>
+
     <div class="empty" id="emptyBox">
       <h2>Interaktywny podgląd wykresu</h2>
       <p>Brak danych w adresie URL — otwórz link „Otwórz interaktywny wykres” bezpośrednio z karty analizy na Discordzie.</p>
-      <p>Cały wykres dekodowany jest lokalnie w Twojej przeglądarce z fragmentu <code>#v2…</code> (bez wysyłania danych na zewnętrzny serwer).</p>
+      <p>Cały wykres dekodowany jest lokalnie w Twojej przeglądarce z fragmentu <code>#v2…</code>.</p>
     </div>
   </main>
+
+  <div id="visMenu" class="visMenu hidden" role="dialog" aria-label="Widoczność wykresu"></div>
 </div>
 
 <script>
@@ -176,12 +297,14 @@ function decodeV2Bytes(raw) {
   if (!raw || raw.length < 10 || raw[0] !== 2) {
     throw new Error('Niepoprawny nagłówek danych wykresu v2.');
   }
+  const PROOF_KINDS = ['lq', 'bos', 'choch', 'fvg'];
   const dec = new TextDecoder('utf-8');
   let pos = 1;
   const flags = raw[pos++];
   const showGrid = Boolean(flags & 0x01);
   const hasCur = Boolean(flags & 0x02);
   const hasTheme = Boolean(flags & 0x04);
+  const hasProofs = Boolean(flags & 0x08);
 
   const symLen = raw[pos++];
   const symbol = dec.decode(raw.subarray(pos, pos + symLen));
@@ -313,7 +436,42 @@ function decodeV2Bytes(raw) {
     }
   }
 
-  return { version: 2, symbol, timeframe, digits, quant, candles, candidates, currentPrice, theme };
+  const proofs = [];
+  if (hasProofs && pos < raw.length) {
+    const nProofs = raw[pos++];
+    for (let i = 0; i < nProofs && pos < raw.length; i++) {
+      const phead = raw[pos++];
+      const top = (phead >> 4) & 0x0F;
+      const kcode = phead & 0x0F;
+      const kind = PROOF_KINDS[kcode] || 'lq';
+      let si, ei, d1;
+      [si, pos] = readUvarint(raw, pos);
+      [ei, pos] = readUvarint(raw, pos);
+      [d1, pos] = readSvarint(raw, pos);
+      if (kind === 'fvg') {
+        let d2;
+        [d2, pos] = readSvarint(raw, pos);
+        proofs.push({
+          top,
+          kind: 'fvg',
+          startIdx: si,
+          endIdx: ei,
+          topPrice: roundP((lastCloseTick + d1) / scale),
+          bottomPrice: roundP((lastCloseTick + d2) / scale),
+        });
+      } else {
+        proofs.push({
+          top,
+          kind,
+          startIdx: si,
+          endIdx: ei,
+          price: roundP((lastCloseTick + d1) / scale),
+        });
+      }
+    }
+  }
+
+  return { version: 2, symbol, timeframe, digits, quant, candles, candidates, currentPrice, theme, proofs };
 }
 
 function decodeV1Json(arr) {
@@ -358,6 +516,7 @@ function decodeV1Json(arr) {
       borderUp: '#26a69a', borderDown: '#ef5350',
       wickUp: '#26a69a', wickDown: '#ef5350', showGrid: true,
     },
+    proofs: [],
   };
 }
 
@@ -381,26 +540,125 @@ const decodeAnonymousFragment = decodeChartFragment;
 
 (function () {
   const TOP_PALETTE = ['#00BFA5', '#FF9800', '#AB47BC', '#4294ff'];
+  const FIB_RATIOS = [0, 0.236, 0.382, 0.5, 0.618, 0.75, 0.786, 1];
+  const VIS_STORE_KEY = 'gt_viewer_visibility_v1';
+  const DRAW_KEY_PREFIX = 'gt_viewer_draws_v1_';
+
   const stage = document.getElementById('stage');
   const tvChartEl = document.getElementById('tvChart');
   const overlay = document.getElementById('fiboOverlay');
   const emptyBox = document.getElementById('emptyBox');
   const hud = document.getElementById('hud');
-  const watermark = document.getElementById('watermark');
   const topPills = document.getElementById('topPills');
   const symBadge = document.getElementById('symBadge');
   const metaBadge = document.getElementById('metaBadge');
-  const togFibo = document.getElementById('togFibo');
+  const btnVis = document.getElementById('btnVis');
+  const visIcon = document.getElementById('visIcon');
+  const visMenu = document.getElementById('visMenu');
+  const btnDrawToggle = document.getElementById('btnDrawToggle');
+  const drawTools = document.getElementById('drawTools');
+  const drawColorInput = document.getElementById('drawColorInput');
+  const drawSwatch = document.getElementById('drawSwatch');
+  const drawMagnetBtn = document.getElementById('drawMagnet');
+  const drawStayBtn = document.getElementById('drawStayActive');
+  const drawUndoBtn = document.getElementById('drawUndo');
+  const drawRedoBtn = document.getElementById('drawRedo');
+  const drawDeleteBtn = document.getElementById('drawDelete');
+  const drawClearBtn = document.getElementById('drawClear');
+  const drawTextEdit = document.getElementById('drawTextEdit');
+  const drawTextInput = document.getElementById('drawTextInput');
+  const drawTextOk = document.getElementById('drawTextOk');
+
+  const isPhone = () => window.innerWidth <= 768;
+
+  const VIS_LABELS = {
+    fibo: 'Poziomy Fibo (TOP)',
+    zones: 'Strefy TP / SL',
+    proofs: 'Adnotacje (BOS / FVG / LQ)',
+    analysisLine: 'Linia ceny analizy',
+    priceTags: 'Etykiety cen na osi',
+    hud: 'Legenda OHLC u góry',
+    drawings: 'Moje rysunki',
+    tools: 'Pasek narzędzi rysowania',
+    grid: 'Siatka wykresu',
+    candles: 'Świece',
+  };
+
+  function loadVis() {
+    const mobile = isPhone();
+    const base = {
+      fibo: true, zones: true, proofs: true, analysisLine: true, priceTags: true,
+      hud: !mobile, drawings: true, tools: !mobile, grid: true, candles: true,
+    };
+    try {
+      const saved = JSON.parse(localStorage.getItem(VIS_STORE_KEY) || 'null');
+      if (saved && typeof saved === 'object') Object.assign(base, saved);
+    } catch (_) {}
+    return base;
+  }
+
+  const vis = loadVis();
+  function saveVis() {
+    try { localStorage.setItem(VIS_STORE_KEY, JSON.stringify(vis)); } catch (_) {}
+  }
 
   let chart = null;
   let series = null;
   let chartData = null;
-  let showFibo = true;
-  let activeTopMode = 0; // index into candidates, or 'all'
+  let activeTopMode = 0;
   let priceLines = [];
   let hoverBar = null;
+  let touchPeeking = false;
   let overlayRaf = null;
   let activeUntil = 0;
+
+  // Stan narzędzi rysowania (identyczny z GemTraderem)
+  const draw = {
+    tool: 'select',
+    color: '#4a9eff',
+    magnet: false,
+    stayActive: false,
+    items: [],
+    undo: [],
+    redo: [],
+    selectedId: null,
+    draft: null,
+    drag: null,
+    editingId: null,
+  };
+
+  function drawStorageKey() {
+    const tok = (location.hash || '').slice(0, 48);
+    return DRAW_KEY_PREFIX + tok;
+  }
+  function loadDraws() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(drawStorageKey()) || 'null');
+      draw.items = Array.isArray(saved) ? saved : [];
+    } catch (_) { draw.items = []; }
+    draw.undo = []; draw.redo = []; draw.selectedId = null; draw.draft = null;
+    syncDrawButtons();
+  }
+  function persistDraws() {
+    try { localStorage.setItem(drawStorageKey(), JSON.stringify(draw.items)); } catch (_) {}
+  }
+  function snapshotUndo() {
+    draw.undo.push(JSON.stringify(draw.items));
+    if (draw.undo.length > 40) draw.undo.shift();
+    draw.redo = [];
+  }
+  function syncDrawButtons() {
+    drawTools.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === draw.tool));
+    drawMagnetBtn.classList.toggle('active', draw.magnet);
+    drawStayBtn.classList.toggle('active', draw.stayActive);
+    drawStayBtn.setAttribute('aria-pressed', String(draw.stayActive));
+    drawUndoBtn.disabled = !draw.undo.length;
+    drawRedoBtn.disabled = !draw.redo.length;
+    drawDeleteBtn.disabled = !draw.selectedId;
+    drawClearBtn.disabled = !draw.items.length;
+    drawSwatch.style.background = draw.color;
+    drawColorInput.value = draw.color;
+  }
 
   function loadLightweightCharts() {
     if (window.LightweightCharts && typeof window.LightweightCharts.createChart === 'function') {
@@ -420,10 +678,7 @@ const decodeAnonymousFragment = decodeChartFragment;
         const s = document.createElement('script');
         s.src = urls[i++];
         s.async = true;
-        s.onload = () => {
-          if (window.LightweightCharts) resolve(window.LightweightCharts);
-          else next();
-        };
+        s.onload = () => (window.LightweightCharts ? resolve(window.LightweightCharts) : next());
         s.onerror = next;
         document.head.appendChild(s);
       };
@@ -461,11 +716,11 @@ const decodeAnonymousFragment = decodeChartFragment;
     if (!Number.isFinite(sec) || sec <= 10000000) return `#${Math.round(sec / 14400)}`;
     const d = new Date(sec * 1000);
     const p = n => String(n).padStart(2, '0');
-    return `${p(d.getUTCDate())}.${p(d.getUTCMonth() + 1)}.${d.getUTCFullYear()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+    return `${p(d.getUTCDate())}.${p(d.getUTCMonth() + 1)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
   }
 
   function visibleCandidates() {
-    if (!chartData || !showFibo) return [];
+    if (!chartData) return [];
     const cands = chartData.candidates || [];
     if (!cands.length) return [];
     if (activeTopMode === 'all') return cands.map((c, idx) => ({ cand: c, idx, focused: false }));
@@ -473,45 +728,59 @@ const decodeAnonymousFragment = decodeChartFragment;
     return [{ cand: cands[idx], idx, focused: true }];
   }
 
+  function applyChartThemeOptions() {
+    if (!chart || !chartData) return;
+    const theme = chartData.theme || {};
+    const light = isLightColor(theme.bg);
+    const wantGrid = Boolean(theme.showGrid) && vis.grid;
+    const gridCol = wantGrid ? (theme.grid || '#1c2330') : 'transparent';
+    const borderCol = wantGrid ? (theme.grid || '#1c2330') : (light ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,255,0.14)');
+    chart.applyOptions({
+      layout: { background: { type: 'solid', color: theme.bg || '#0d1117' }, textColor: theme.text || '#8b98a9' },
+      grid: { vertLines: { color: gridCol }, horzLines: { color: gridCol } },
+      rightPriceScale: { borderColor: borderCol },
+      timeScale: { borderColor: borderCol },
+    });
+    series?.applyOptions({
+      visible: vis.candles,
+      priceLineVisible: vis.candles,
+      lastValueVisible: vis.candles,
+    });
+  }
+
   function syncPriceLines() {
     for (const pl of priceLines.splice(0)) {
       try { series?.removePriceLine(pl); } catch (_) {}
     }
     if (!series || !chartData) return;
-    if (chartData.currentPrice != null && Number.isFinite(chartData.currentPrice)) {
+    if (vis.analysisLine && chartData.currentPrice != null && Number.isFinite(chartData.currentPrice)) {
       const col = isLightColor(chartData.theme.bg) ? 'rgba(0,0,0,0.55)' : 'rgba(226,232,240,0.55)';
       priceLines.push(series.createPriceLine({
         price: chartData.currentPrice,
         color: col,
         lineWidth: 1,
         lineStyle: 3,
-        axisLabelVisible: true,
+        axisLabelVisible: vis.priceTags,
         title: 'Analiza',
       }));
     }
-    if (!showFibo) return;
-    const vis = visibleCandidates();
-    if (vis.length !== 1) return;
-    const { cand, idx } = vis[0];
+    if (!vis.fibo || !vis.priceTags) return;
+    const vc = visibleCandidates();
+    if (vc.length !== 1) return;
+    const { cand, idx } = vc[0];
     const col = topColor(cand, idx);
     const beVal = cand.be != null ? cand.be : (cand.tp + (cand.sl - cand.tp) * 0.5);
     const actVal = cand.activation != null ? cand.activation : (cand.tp + (cand.sl - cand.tp) * 0.618);
     const specs = [
-      [cand.tp, '#26a69a', `TP 0.0`],
-      [beVal, '#8b98a9', `BE 0.5`],
-      [actVal, '#f0b429', `Aktyw. 0.618`],
+      [cand.tp, '#26a69a', 'TP 0.0'],
+      [beVal, '#8b98a9', 'BE 0.5'],
+      [actVal, '#f0b429', 'Aktyw. 0.618'],
       [cand.entry, col, `Entry 0.75 · TOP ${cand.top}`],
-      [cand.sl, '#ef5350', `SL 1.0`],
+      [cand.sl, '#ef5350', 'SL 1.0'],
     ];
     for (const [price, color, title] of specs) {
       if (price != null && Number.isFinite(price)) {
-        priceLines.push(series.createPriceLine({
-          price,
-          color,
-          lineVisible: false,
-          axisLabelVisible: true,
-          title,
-        }));
+        priceLines.push(series.createPriceLine({ price, color, lineVisible: false, axisLabelVisible: true, title }));
       }
     }
   }
@@ -521,32 +790,41 @@ const decodeAnonymousFragment = decodeChartFragment;
       hud.classList.add('hidden');
       return;
     }
+    const mobile = isPhone();
+    const show = vis.hud || (mobile && touchPeeking && hoverBar != null);
+    if (!show) {
+      hud.classList.add('hidden');
+      return;
+    }
     const light = isLightColor(chartData.theme?.bg);
     hud.classList.toggle('light', light);
     hud.classList.toggle('dark', !light);
+    hud.classList.toggle('withRail', !mobile && vis.tools);
     hud.classList.remove('hidden');
 
     const bar = hoverBar || chartData.candles[chartData.candles.length - 1];
-    const vis = visibleCandidates();
-    const headerParts = [];
-    if (chartData.symbol) headerParts.push(`<b>${chartData.symbol}</b> ${chartData.timeframe || ''}`.trim());
-    if (bar) {
-      const tTxt = chartData.version >= 2 ? fmtUtc(bar.time) : `Świeca #${Math.round(bar.time / 14400)}`;
-      headerParts.push(`${tTxt} · O <b>${fmtPrice(bar.open)}</b> H <b>${fmtPrice(bar.high)}</b> L <b>${fmtPrice(bar.low)}</b> C <b>${fmtPrice(bar.close)}</b>`);
+    const vc = visibleCandidates();
+    if (mobile && !vis.hud) {
+      // Minimalny kompaktowy podgląd jednej świecy podczas dotyku
+      hud.innerHTML = `${fmtUtc(bar.time)} · O <b>${fmtPrice(bar.open)}</b> H <b>${fmtPrice(bar.high)}</b> L <b>${fmtPrice(bar.low)}</b> C <b>${fmtPrice(bar.close)}</b>`;
+      return;
     }
-    let candLine = '';
-    if (vis.length === 1) {
-      const c = vis[0].cand;
-      const dot = `<span style="color:${topColor(c, vis[0].idx)};font-weight:700">● TOP ${c.top} ${c.direction}</span>`;
-      candLine = `<br>${dot} · Entry <b>${fmtPrice(c.entry)}</b> · SL <b>${fmtPrice(c.sl)}</b> · TP <b>${fmtPrice(c.tp)}</b>` +
+    const line1 = `${chartData.symbol ? `<b>${chartData.symbol}</b> ${chartData.timeframe || ''} · ` : ''}` +
+      `${chartData.version >= 2 ? fmtUtc(bar.time) : `Świeca #${Math.round(bar.time / 14400)}`} · ` +
+      `O <b>${fmtPrice(bar.open)}</b> H <b>${fmtPrice(bar.high)}</b> L <b>${fmtPrice(bar.low)}</b> C <b>${fmtPrice(bar.close)}</b>`;
+    let line2 = '';
+    if (vc.length === 1) {
+      const c = vc[0].cand;
+      const dot = `<span style="color:${topColor(c, vc[0].idx)};font-weight:700">● TOP ${c.top} ${c.direction}</span>`;
+      line2 = `<br>${dot} · Entry <b>${fmtPrice(c.entry)}</b> · SL <b>${fmtPrice(c.sl)}</b> · TP <b>${fmtPrice(c.tp)}</b>` +
         (c.rr != null ? ` · RR <b>${c.rr}</b>` : '');
-    } else if (vis.length > 1) {
-      const tags = vis.map(({ cand, idx }) =>
+    } else if (vc.length > 1) {
+      const tags = vc.map(({ cand, idx }) =>
         `<span style="color:${topColor(cand, idx)};font-weight:700">● TOP ${cand.top} ${cand.direction}</span>`
       ).join(' · ');
-      candLine = `<br>${tags}`;
+      line2 = `<br>${tags}`;
     }
-    hud.innerHTML = headerParts.join(' · ') + candLine;
+    hud.innerHTML = line1 + line2;
   }
 
   function xForBarIdx(idx) {
@@ -563,7 +841,156 @@ const decodeAnonymousFragment = decodeChartFragment;
     return null;
   }
 
-  function paintFiboOverlay() {
+  function ptToPx(pt) {
+    if (!chart || !series || !pt) return null;
+    const ts = chart.timeScale();
+    const x = typeof ts.logicalToCoordinate === 'function' ? ts.logicalToCoordinate(pt.logical) : null;
+    const y = series.priceToCoordinate(pt.price);
+    if (x == null || y == null || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+    return { x, y };
+  }
+
+  function pxToPt(x, y, snapOhlc = false) {
+    if (!chart || !series || !chartData) return null;
+    const ts = chart.timeScale();
+    const logical = typeof ts.coordinateToLogical === 'function' ? ts.coordinateToLogical(x) : null;
+    const price = series.coordinateToPrice(y);
+    if (logical == null || price == null || !Number.isFinite(logical) || !Number.isFinite(price)) return null;
+    if (!snapOhlc) return { logical, price };
+    const idx = Math.max(0, Math.min(chartData.candles.length - 1, Math.round(logical)));
+    const bar = chartData.candles[idx];
+    if (!bar) return { logical, price };
+    let bestP = price, bestD = Infinity;
+    for (const v of [bar.open, bar.high, bar.low, bar.close]) {
+      const py = series.priceToCoordinate(v);
+      const d = py != null ? Math.abs(py - y) : Infinity;
+      if (d < bestD) { bestD = d; bestP = v; }
+    }
+    return { logical: idx, price: bestP };
+  }
+
+  function distToSeg(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len2 = dx * dx + dy * dy;
+    if (!len2) return Math.hypot(px - x1, py - y1);
+    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / len2));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  }
+
+  function hitTestDrawing(x, y) {
+    if (!vis.drawings) return null;
+    const tol = isPhone() ? 14 : 8;
+    for (let i = draw.items.length - 1; i >= 0; i--) {
+      const d = draw.items[i];
+      const a = ptToPx(d.p1);
+      if (!a) continue;
+      if (d.type === 'text') {
+        if (Math.abs(x - a.x) <= 70 && Math.abs(y - a.y) <= 18) return { item: d, handle: 'body' };
+        continue;
+      }
+      const b = ptToPx(d.p2);
+      if (!b) continue;
+      if (Math.hypot(x - a.x, y - a.y) <= tol + 3) return { item: d, handle: 'p1' };
+      if (Math.hypot(x - b.x, y - b.y) <= tol + 3) return { item: d, handle: 'p2' };
+      if (d.type === 'line') {
+        if (distToSeg(x, y, a.x, a.y, b.x, b.y) <= tol) return { item: d, handle: 'body' };
+      } else if (d.type === 'box') {
+        const minX = Math.min(a.x, b.x), maxX = Math.max(a.x, b.x);
+        const minY = Math.min(a.y, b.y), maxY = Math.max(a.y, b.y);
+        const onEdge = (Math.abs(x - minX) <= tol || Math.abs(x - maxX) <= tol) && y >= minY - tol && y <= maxY + tol
+          || (Math.abs(y - minY) <= tol || Math.abs(y - maxY) <= tol) && x >= minX - tol && x <= maxX + tol;
+        if (onEdge || (x >= minX && x <= maxX && y >= minY && y <= maxY)) return { item: d, handle: 'body' };
+      } else if (d.type === 'fib') {
+        const minX = Math.min(a.x, b.x), maxX = Math.max(a.x, b.x);
+        const minY = Math.min(a.y, b.y), maxY = Math.max(a.y, b.y);
+        if (x >= minX - tol && x <= maxX + tol && y >= minY - tol && y <= maxY + tol) return { item: d, handle: 'body' };
+      }
+    }
+    return null;
+  }
+
+  function paintSingleDrawing(ctx, d, isSel, lightBg, plotW, isDraft) {
+    const a = ptToPx(d.p1);
+    if (!a) return;
+    const col = d.color || '#4a9eff';
+    if (d.type === 'text') {
+      const txt = d.text || 'Notatka';
+      ctx.font = '600 12px "Segoe UI", -apple-system, sans-serif';
+      const tw = ctx.measureText(txt).width;
+      const bw = tw + 12, bh = 22;
+      ctx.fillStyle = lightBg ? 'rgba(255,255,255,0.92)' : 'rgba(19,23,34,0.88)';
+      ctx.strokeStyle = isSel ? '#d97757' : col;
+      ctx.lineWidth = isSel ? 1.8 : 1.1;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(a.x, a.y - bh / 2, bw, bh, 5);
+      else ctx.rect(a.x, a.y - bh / 2, bw, bh);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = col;
+      ctx.textBaseline = 'middle';
+      ctx.fillText(txt, a.x + 6, a.y);
+      if (isSel) {
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(a.x, a.y, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      return;
+    }
+    const b = ptToPx(d.p2);
+    if (!b) return;
+    ctx.save();
+    if (isDraft) ctx.setLineDash([4, 4]);
+
+    if (d.type === 'line') {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = isSel ? 2.4 : 1.8;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    } else if (d.type === 'box') {
+      const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+      const w = Math.abs(b.x - a.x), h = Math.abs(b.y - a.y);
+      ctx.fillStyle = hexAlpha(col, 0.14);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = isSel ? 2.0 : 1.4;
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeRect(x, y, w, h);
+    } else if (d.type === 'fib') {
+      const x1 = Math.min(a.x, b.x), x2 = Math.max(a.x, b.x, a.x + 40);
+      const spanP = d.p2.price - d.p1.price;
+      const topY = Math.min(a.y, b.y), botY = Math.max(a.y, b.y);
+      ctx.fillStyle = hexAlpha(col, 0.06);
+      ctx.fillRect(x1, topY, Math.max(10, x2 - x1), Math.max(2, botY - topY));
+      ctx.strokeStyle = hexAlpha(col, 0.55);
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = '600 10px "Segoe UI", -apple-system, sans-serif';
+      ctx.textBaseline = 'bottom';
+      for (const ratio of FIB_RATIOS) {
+        const pVal = d.p2.price - spanP * ratio;
+        const py = series.priceToCoordinate(pVal);
+        if (py == null) continue;
+        const strong = ratio === 0 || ratio === 0.618 || ratio === 0.75 || ratio === 1;
+        ctx.strokeStyle = hexAlpha(col, strong ? 0.92 : 0.55);
+        ctx.lineWidth = ratio === 0.75 ? 1.8 : 1.1;
+        ctx.setLineDash(strong ? [] : [4, 4]);
+        ctx.beginPath(); ctx.moveTo(x1, py); ctx.lineTo(Math.min(plotW, x2), py); ctx.stroke();
+        ctx.fillStyle = col;
+        ctx.fillText(`${ratio} (${fmtPrice(pVal)})`, Math.max(4, x1 + 4), py - 2);
+      }
+    }
+    ctx.setLineDash([]);
+    if (isSel) {
+      ctx.fillStyle = '#fff';
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.8;
+      for (const p of [a, b]) {
+        ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function paintOverlay() {
     if (!chart || !series || !chartData) return;
     const w = stage.clientWidth || 0;
     const h = stage.clientHeight || 0;
@@ -578,117 +1005,167 @@ const decodeAnonymousFragment = decodeChartFragment;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
-    if (!showFibo) return;
-    const vis = visibleCandidates();
-    if (!vis.length) return;
-
     const ts = chart.timeScale();
     const plotW = typeof ts.width === 'function' ? ts.width() : Math.max(60, w - 70);
     const tsH = typeof ts.height === 'function' ? ts.height() : 26;
     const plotH = Math.max(40, h - tsH);
     const lightBg = isLightColor(chartData.theme?.bg);
-    const labelBg = lightBg ? 'rgba(255,255,255,0.92)' : 'rgba(19,23,34,0.88)';
+    const labelBg = lightBg ? 'rgba(255,255,255,0.93)' : 'rgba(19,23,34,0.88)';
 
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, plotW, plotH);
     ctx.clip();
 
-    const drawnLabels = [];
-    for (const { cand, idx, focused } of vis) {
-      const col = topColor(cand, idx);
-      const rawStart = xForBarIdx(cand.originIdx);
-      const xStart = rawStart != null ? Math.max(0, Math.min(plotW - 12, rawStart)) : 0;
-      const xEnd = plotW;
+    const vc = visibleCandidates();
+    const visibleTopSet = new Set(vc.map(x => Number(x.cand.top)));
+    const drawnTags = [];
 
-      const pyTp = series.priceToCoordinate(cand.tp);
-      const pyEntry = series.priceToCoordinate(cand.entry);
-      const pySl = series.priceToCoordinate(cand.sl);
-      const beVal = cand.be != null ? cand.be : (cand.tp + (cand.sl - cand.tp) * 0.5);
-      const actVal = cand.activation != null ? cand.activation : (cand.tp + (cand.sl - cand.tp) * 0.618);
-      const pyBe = series.priceToCoordinate(beVal);
-      const pyAct = series.priceToCoordinate(actVal);
+    // 1. Adnotacje potwierdzeń Pine (FVG / LQ / BOS / CHoCH)
+    if (vis.proofs && Array.isArray(chartData.proofs) && chartData.proofs.length) {
+      for (const pr of chartData.proofs) {
+        if (visibleTopSet.size && !visibleTopSet.has(Number(pr.top))) continue;
+        const candIdx = (chartData.candidates || []).findIndex(c => Number(c.top) === Number(pr.top));
+        const col = topColor({ top: pr.top }, Math.max(0, candIdx));
+        const x1 = xForBarIdx(pr.startIdx);
+        const x2 = xForBarIdx(Math.max(pr.startIdx, pr.endIdx));
+        const sx = x1 != null ? x1 : 0;
+        const ex = x2 != null ? Math.max(sx + 18, x2) : (sx + 48);
 
-      if (focused && pyEntry != null && pyTp != null && pySl != null) {
-        const yMinTp = Math.min(pyEntry, pyTp);
-        ctx.fillStyle = hexAlpha('#26a69a', lightBg ? 0.11 : 0.08);
-        ctx.fillRect(xStart, yMinTp, xEnd - xStart, Math.abs(pyTp - pyEntry));
-        const yMinSl = Math.min(pyEntry, pySl);
-        ctx.fillStyle = hexAlpha('#ef5350', lightBg ? 0.10 : 0.08);
-        ctx.fillRect(xStart, yMinSl, xEnd - xStart, Math.abs(pySl - pyEntry));
-      }
-
-      if (cand.originIdx != null && cand.endIdx != null) {
-        const xO = xForBarIdx(cand.originIdx);
-        const xE = xForBarIdx(cand.endIdx);
-        if (xO != null && xE != null && pySl != null && pyTp != null) {
-          ctx.save();
-          ctx.strokeStyle = hexAlpha(col, focused ? 0.65 : 0.40);
-          ctx.lineWidth = focused ? 1.4 : 1.0;
-          ctx.setLineDash([4, 4]);
-          ctx.beginPath();
-          ctx.moveTo(xO, pySl);
-          ctx.lineTo(xE, pyTp);
-          ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.fillStyle = col;
-          ctx.beginPath(); ctx.arc(xO, pySl, 3.2, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(xE, pyTp, 3.2, 0, Math.PI * 2); ctx.fill();
-          ctx.restore();
-        }
-      }
-
-      const levels = [
-        [pyTp, cand.tp, '0.000 TP', focused ? '#26a69a' : col, 1.3, []],
-        [pyBe, beVal, '0.500 BE', focused ? '#8b98a9' : col, 1.0, [4, 4]],
-        [pyAct, actVal, '0.618 AKTYW.', focused ? '#f0b429' : col, 1.2, [5, 4]],
-        [pyEntry, cand.entry, '0.750 ENTRY', col, focused ? 2.2 : 1.5, []],
-        [pySl, cand.sl, '1.000 SL', focused ? '#ef5350' : col, 1.3, []],
-      ];
-
-      for (const [py, priceVal, name, lineCol, width, dash] of levels) {
-        if (py == null || !Number.isFinite(py)) continue;
-        ctx.save();
-        ctx.strokeStyle = lineCol;
-        ctx.lineWidth = width;
-        if (!focused && dash.length === 0 && name !== '0.750 ENTRY') {
-          ctx.setLineDash([6, 4]);
+        if (pr.kind === 'fvg') {
+          const y1 = series.priceToCoordinate(pr.topPrice);
+          const y2 = series.priceToCoordinate(pr.bottomPrice);
+          if (y1 == null || y2 == null) continue;
+          const topY = Math.min(y1, y2), boxH = Math.max(3, Math.abs(y2 - y1));
+          ctx.fillStyle = hexAlpha(col, lightBg ? 0.16 : 0.18);
+          ctx.strokeStyle = hexAlpha(col, 0.78);
+          ctx.lineWidth = 1.1;
+          ctx.fillRect(sx, topY, ex - sx, boxH);
+          ctx.strokeRect(sx, topY, ex - sx, boxH);
+          const midY = topY + boxH / 2;
+          if (midY >= 8 && midY <= plotH - 8) {
+            const lbl = vc.length > 1 ? `FVG · T${pr.top}` : 'FVG';
+            drawnTags.push({ x: Math.min(plotW - 50, ex + 4), y: midY, text: lbl, col, align: 'left' });
+          }
         } else {
-          ctx.setLineDash(dash);
-        }
-        ctx.beginPath();
-        ctx.moveTo(xStart, py);
-        ctx.lineTo(xEnd, py);
-        ctx.stroke();
-        ctx.restore();
-
-        const showTag = focused || name === '0.750 ENTRY' || name === '0.000 TP' || name === '1.000 SL';
-        if (showTag && py >= 6 && py <= plotH - 6) {
-          const text = vis.length > 1
-            ? `${name} · ${fmtPrice(priceVal)} · TOP ${cand.top}`
-            : `${name} · ${fmtPrice(priceVal)}`;
-          drawnLabels.push({ py, text, col: lineCol, bold: name === '0.750 ENTRY' });
+          const py = series.priceToCoordinate(pr.price);
+          if (py == null) continue;
+          ctx.save();
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.8;
+          if (pr.kind === 'lq') ctx.setLineDash([5, 4]);
+          ctx.beginPath(); ctx.moveTo(sx, py); ctx.lineTo(ex, py); ctx.stroke();
+          ctx.restore();
+          if (py >= 8 && py <= plotH - 8) {
+            const baseTxt = pr.kind === 'lq' ? 'LQ' : pr.kind === 'choch' ? 'CHoCH' : 'BOS';
+            const lbl = vc.length > 1 ? `${baseTxt} · T${pr.top}` : baseTxt;
+            drawnTags.push({ x: Math.min(plotW - 60, ex + 4), y: py, text: lbl, col, align: 'left' });
+          }
         }
       }
     }
 
-    // Rysuj pigułki etykiet po prawej stronie wykresu bez nakładania
-    drawnLabels.sort((a, b) => a.py - b.py);
-    const minGap = 17;
+    // 2. Poziomy Fibo TOP 1 / TOP 2 / TOP 3 + strefy TP/SL
+    const rightLabels = [];
+    if (vis.fibo) {
+      for (const { cand, idx, focused } of vc) {
+        const col = topColor(cand, idx);
+        const rawStart = xForBarIdx(cand.originIdx);
+        const xStart = rawStart != null ? Math.max(0, Math.min(plotW - 12, rawStart)) : 0;
+        const xEnd = plotW;
+
+        const pyTp = series.priceToCoordinate(cand.tp);
+        const pyEntry = series.priceToCoordinate(cand.entry);
+        const pySl = series.priceToCoordinate(cand.sl);
+        const beVal = cand.be != null ? cand.be : (cand.tp + (cand.sl - cand.tp) * 0.5);
+        const actVal = cand.activation != null ? cand.activation : (cand.tp + (cand.sl - cand.tp) * 0.618);
+        const pyBe = series.priceToCoordinate(beVal);
+        const pyAct = series.priceToCoordinate(actVal);
+
+        if (vis.zones && focused && pyEntry != null && pyTp != null && pySl != null) {
+          ctx.fillStyle = hexAlpha('#26a69a', lightBg ? 0.11 : 0.08);
+          ctx.fillRect(xStart, Math.min(pyEntry, pyTp), xEnd - xStart, Math.abs(pyTp - pyEntry));
+          ctx.fillStyle = hexAlpha('#ef5350', lightBg ? 0.10 : 0.08);
+          ctx.fillRect(xStart, Math.min(pyEntry, pySl), xEnd - xStart, Math.abs(pySl - pyEntry));
+        }
+
+        if (cand.originIdx != null && cand.endIdx != null) {
+          const xO = xForBarIdx(cand.originIdx);
+          const xE = xForBarIdx(cand.endIdx);
+          if (xO != null && xE != null && pySl != null && pyTp != null) {
+            ctx.save();
+            ctx.strokeStyle = hexAlpha(col, focused ? 0.65 : 0.40);
+            ctx.lineWidth = focused ? 1.4 : 1.0;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath(); ctx.moveTo(xO, pySl); ctx.lineTo(xE, pyTp); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = col;
+            ctx.beginPath(); ctx.arc(xO, pySl, 3, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(xE, pyTp, 3, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        const levels = [
+          [pyTp, cand.tp, '0.000 TP', focused ? '#26a69a' : col, 1.3, []],
+          [pyBe, beVal, '0.500 BE', focused ? '#8b98a9' : col, 1.0, [4, 4]],
+          [pyAct, actVal, '0.618 AKTYW.', focused ? '#f0b429' : col, 1.2, [5, 4]],
+          [pyEntry, cand.entry, '0.750 ENTRY', col, focused ? 2.2 : 1.5, []],
+          [pySl, cand.sl, '1.000 SL', focused ? '#ef5350' : col, 1.3, []],
+        ];
+
+        for (const [py, priceVal, name, lineCol, width, dash] of levels) {
+          if (py == null || !Number.isFinite(py)) continue;
+          ctx.save();
+          ctx.strokeStyle = lineCol;
+          ctx.lineWidth = width;
+          ctx.setLineDash(!focused && !dash.length && name !== '0.750 ENTRY' ? [6, 4] : dash);
+          ctx.beginPath(); ctx.moveTo(xStart, py); ctx.lineTo(xEnd, py); ctx.stroke();
+          ctx.restore();
+
+          const showTag = focused || name === '0.750 ENTRY' || name === '0.000 TP' || name === '1.000 SL';
+          if (showTag && py >= 6 && py <= plotH - 6) {
+            const text = isPhone()
+              ? (vc.length > 1 ? `${name.split(' ')[1]} T${cand.top}` : `${name.split(' ')[1]} ${fmtPrice(priceVal)}`)
+              : (vc.length > 1 ? `${name} · ${fmtPrice(priceVal)} · TOP ${cand.top}` : `${name} · ${fmtPrice(priceVal)}`);
+            rightLabels.push({ py, text, col: lineCol, bold: name === '0.750 ENTRY' });
+          }
+        }
+      }
+    }
+
+    // Etykiety potwierdzeń (BOS / CHoCH / LQ / FVG)
+    ctx.font = '700 10px "Segoe UI", -apple-system, sans-serif';
+    for (const tag of drawnTags) {
+      const tw = ctx.measureText(tag.text).width;
+      const bw = tw + 8, bh = 14;
+      const bx = Math.max(4, Math.min(plotW - bw - 4, tag.x));
+      const by = Math.max(4, Math.min(plotH - bh - 4, tag.y - bh / 2));
+      ctx.fillStyle = tag.col;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 3);
+      else ctx.rect(bx, by, bw, bh);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(tag.text, bx + 4, by + bh / 2 + 0.5);
+    }
+
+    // Pigułki Fibo przy prawej osi bez nakładania
+    rightLabels.sort((a, b) => a.py - b.py);
     let lastY = -999;
-    for (const lbl of drawnLabels) {
+    for (const lbl of rightLabels) {
       let y = Math.max(10, Math.min(plotH - 10, lbl.py));
-      if (y - lastY < minGap) y = lastY + minGap;
+      if (y - lastY < 16) y = lastY + 16;
       if (y > plotH - 8) continue;
       lastY = y;
-      ctx.font = `${lbl.bold ? '700' : '600'} 10.5px "Segoe UI", -apple-system, sans-serif`;
+      ctx.font = `${lbl.bold ? '700' : '600'} 10px "Segoe UI", -apple-system, sans-serif`;
       const tw = ctx.measureText(lbl.text).width;
-      const bw = tw + 10;
-      const bh = 15;
-      const bx = Math.max(6, plotW - bw - 8);
+      const bw = tw + 9, bh = 14;
+      const bx = Math.max(6, plotW - bw - 6);
       const by = y - bh / 2;
       ctx.fillStyle = labelBg;
-      ctx.strokeStyle = hexAlpha(lbl.col, 0.75);
+      ctx.strokeStyle = hexAlpha(lbl.col, 0.78);
       ctx.lineWidth = 1;
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 4);
@@ -697,7 +1174,17 @@ const decodeAnonymousFragment = decodeChartFragment;
       ctx.stroke();
       ctx.fillStyle = lbl.col;
       ctx.textBaseline = 'middle';
-      ctx.fillText(lbl.text, bx + 5, y + 0.5);
+      ctx.fillText(lbl.text, bx + 4.5, y + 0.5);
+    }
+
+    // 3. Rysunki użytkownika GemTrader (linie, Fibo, boxy, tekst)
+    if (vis.drawings) {
+      for (const item of draw.items) {
+        paintSingleDrawing(ctx, item, item.id === draw.selectedId, lightBg, plotW, false);
+      }
+      if (draw.draft) {
+        paintSingleDrawing(ctx, draw.draft, true, lightBg, plotW, true);
+      }
     }
 
     ctx.restore();
@@ -708,7 +1195,7 @@ const decodeAnonymousFragment = decodeChartFragment;
     if (overlayRaf) return;
     const step = now => {
       overlayRaf = null;
-      paintFiboOverlay();
+      paintOverlay();
       if (now < activeUntil) overlayRaf = requestAnimationFrame(step);
     };
     overlayRaf = requestAnimationFrame(step);
@@ -722,7 +1209,7 @@ const decodeAnonymousFragment = decodeChartFragment;
       const allBtn = document.createElement('button');
       allBtn.type = 'button';
       allBtn.className = 'pill' + (activeTopMode === 'all' ? ' on' : '');
-      allBtn.textContent = `Wszystkie (${cands.length})`;
+      allBtn.textContent = isPhone() ? `All (${cands.length})` : `Wszystkie (${cands.length})`;
       allBtn.onclick = () => {
         activeTopMode = 'all';
         renderPills();
@@ -737,7 +1224,8 @@ const decodeAnonymousFragment = decodeChartFragment;
       btn.type = 'button';
       btn.className = 'pill' + (activeTopMode === idx ? ' on' : '');
       const dotCol = topColor(c, idx);
-      btn.innerHTML = `<i class="topDot" style="background:${dotCol}"></i>TOP ${c.top} · ${c.direction}${c.selected ? ' ★' : ''}`;
+      const shortDir = isPhone() ? (c.direction === 'BUY' ? 'B' : 'S') : c.direction;
+      btn.innerHTML = `<i class="topDot" style="background:${dotCol}"></i>TOP ${c.top} · ${shortDir}${c.selected ? ' ★' : ''}`;
       btn.onclick = () => {
         activeTopMode = idx;
         renderPills();
@@ -749,6 +1237,343 @@ const decodeAnonymousFragment = decodeChartFragment;
     });
   }
 
+  function syncVisibilityUi() {
+    const anyOff = Object.values(vis).some(v => v === false);
+    btnVis.classList.toggle('on', anyOff);
+    visIcon.innerHTML = anyOff
+      ? '<path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94M9.9 4.24A10.9 10.9 0 0 1 12 5c7 0 11 7 11 7a21.74 21.74 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24M1 1l22 22"/>'
+      : '<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/>';
+    drawTools.classList.toggle('hidden', !vis.tools || !chartData);
+    btnDrawToggle.classList.toggle('on', vis.tools);
+    if (!vis.drawings || !vis.tools) drawSetTool('select');
+    visMenu.querySelectorAll('[data-vis]').forEach(el => { el.checked = vis[el.dataset.vis] !== false; });
+    applyChartThemeOptions();
+    syncPriceLines();
+    updateHud();
+    schedulePaint(120);
+  }
+
+  function initVisMenu() {
+    visMenu.innerHTML = '<strong>Widoczność wykresu</strong>' +
+      '<div class="visActions"><button type="button" data-all="on">Wszystko włącz</button><button type="button" data-all="off">Wszystko wyłącz</button></div>' +
+      Object.entries(VIS_LABELS).map(([k, label]) =>
+        `<label><input type="checkbox" data-vis="${k}" ${vis[k] !== false ? 'checked' : ''}> ${label}</label>`
+      ).join('');
+    visMenu.onclick = e => {
+      const btn = e.target.closest('[data-all]');
+      if (!btn) return;
+      const val = btn.dataset.all === 'on';
+      for (const k of Object.keys(VIS_LABELS)) vis[k] = val;
+      saveVis();
+      syncVisibilityUi();
+    };
+    visMenu.onchange = e => {
+      const k = e.target.dataset?.vis;
+      if (!k) return;
+      vis[k] = e.target.checked;
+      saveVis();
+      syncVisibilityUi();
+    };
+  }
+
+  btnVis.onclick = e => {
+    e.stopPropagation();
+    const opening = visMenu.classList.contains('hidden');
+    if (opening) {
+      const r = btnVis.getBoundingClientRect();
+      visMenu.style.top = `${Math.round(r.bottom + 6)}px`;
+      visMenu.style.right = `${Math.max(8, Math.round(window.innerWidth - r.right))}px`;
+      visMenu.classList.remove('hidden');
+    } else {
+      visMenu.classList.add('hidden');
+    }
+    btnVis.setAttribute('aria-expanded', String(opening));
+  };
+  btnDrawToggle.onclick = () => {
+    vis.tools = !vis.tools;
+    if (vis.tools) vis.drawings = true;
+    saveVis();
+    syncVisibilityUi();
+  };
+  document.addEventListener('click', e => {
+    if (!visMenu.classList.contains('hidden') && !e.target.closest('#visMenu') && !e.target.closest('#btnVis')) {
+      visMenu.classList.add('hidden');
+      btnVis.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  function drawSetTool(tool) {
+    draw.tool = tool;
+    if (tool !== 'select') draw.selectedId = null;
+    draw.draft = null;
+    syncDrawButtons();
+    stage.style.cursor = tool === 'select' ? '' : 'crosshair';
+    schedulePaint(80);
+  }
+
+  function openTextEditor(id, clientX, clientY) {
+    draw.editingId = id;
+    const rect = stage.getBoundingClientRect();
+    drawTextEdit.style.left = `${Math.max(8, Math.min(rect.width - 245, clientX - rect.left))}px`;
+    drawTextEdit.style.top = `${Math.max(8, Math.min(rect.height - 44, clientY - rect.top - 16))}px`;
+    const item = draw.items.find(x => x.id === id);
+    drawTextInput.value = item?.text && item.text !== 'Notatka' ? item.text : '';
+    drawTextEdit.classList.remove('hidden');
+    setTimeout(() => drawTextInput.focus(), 10);
+  }
+  function commitTextEditor() {
+    if (!draw.editingId) return;
+    const item = draw.items.find(x => x.id === draw.editingId);
+    if (item) {
+      const txt = drawTextInput.value.trim();
+      if (txt) item.text = txt;
+      else if (!item.text) item.text = 'Notatka';
+      persistDraws();
+    }
+    draw.editingId = null;
+    drawTextEdit.classList.add('hidden');
+    schedulePaint(80);
+  }
+
+  drawTools.querySelectorAll('[data-tool]').forEach(btn => {
+    btn.onclick = () => drawSetTool(btn.dataset.tool);
+  });
+  drawColorInput.oninput = e => {
+    draw.color = e.target.value;
+    if (draw.selectedId) {
+      const it = draw.items.find(x => x.id === draw.selectedId);
+      if (it) { snapshotUndo(); it.color = draw.color; persistDraws(); schedulePaint(80); }
+    }
+    syncDrawButtons();
+  };
+  drawMagnetBtn.onclick = () => { draw.magnet = !draw.magnet; syncDrawButtons(); };
+  drawStayBtn.onclick = () => { draw.stayActive = !draw.stayActive; syncDrawButtons(); };
+  drawUndoBtn.onclick = () => {
+    if (!draw.undo.length) return;
+    draw.redo.push(JSON.stringify(draw.items));
+    draw.items = JSON.parse(draw.undo.pop());
+    draw.selectedId = null;
+    persistDraws(); syncDrawButtons(); schedulePaint(80);
+  };
+  drawRedoBtn.onclick = () => {
+    if (!draw.redo.length) return;
+    draw.undo.push(JSON.stringify(draw.items));
+    draw.items = JSON.parse(draw.redo.pop());
+    draw.selectedId = null;
+    persistDraws(); syncDrawButtons(); schedulePaint(80);
+  };
+  drawDeleteBtn.onclick = () => {
+    if (!draw.selectedId) return;
+    snapshotUndo();
+    draw.items = draw.items.filter(x => x.id !== draw.selectedId);
+    draw.selectedId = null;
+    persistDraws(); syncDrawButtons(); schedulePaint(80);
+  };
+  drawClearBtn.onclick = () => {
+    if (!draw.items.length) return;
+    snapshotUndo();
+    draw.items = [];
+    draw.selectedId = null;
+    persistDraws(); syncDrawButtons(); schedulePaint(80);
+  };
+  drawTextOk.onclick = commitTextEditor;
+  drawTextInput.onkeydown = e => {
+    if (e.key === 'Enter') { e.preventDefault(); commitTextEditor(); }
+    if (e.key === 'Escape') { draw.editingId = null; drawTextEdit.classList.add('hidden'); }
+  };
+
+  function setChartInteractive(enabled) {
+    chart?.applyOptions({ handleScroll: enabled, handleScale: enabled });
+  }
+
+  function applyShiftLineSnap(aPt, curX, curY) {
+    const aPx = ptToPx(aPt);
+    if (!aPx) return null;
+    const dx = curX - aPx.x, dy = curY - aPx.y;
+    const adx = Math.abs(dx), ady = Math.abs(dy);
+    if (ady < adx * 0.414) return { x: curX, y: aPx.y };
+    if (adx < ady * 0.414) return { x: aPx.x, y: curY };
+    const m = Math.max(adx, ady);
+    return { x: aPx.x + Math.sign(dx) * m, y: aPx.y + Math.sign(dy) * m };
+  }
+
+  // Obsługa rysowania + selekcji na warstwie capture (bez blokowania przesuwania w trybie Select)
+  stage.addEventListener('pointerdown', e => {
+    if (!chart || !chartData) return;
+    if (e.target.closest('#drawTools') || e.target.closest('#drawTextEdit')) return;
+    if (e.button && e.button !== 0) return;
+
+    const rect = stage.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const snap = draw.magnet || e.ctrlKey || e.metaKey;
+
+    if (draw.tool === 'select') {
+      const hit = hitTestDrawing(x, y);
+      if (hit) {
+        e.stopPropagation();
+        draw.selectedId = hit.item.id;
+        syncDrawButtons();
+        const pt = pxToPt(x, y, false);
+        if (pt) {
+          snapshotUndo();
+          draw.drag = {
+            id: hit.item.id,
+            handle: hit.handle,
+            startPt: pt,
+            origP1: { ...hit.item.p1 },
+            origP2: hit.item.p2 ? { ...hit.item.p2 } : null,
+            moved: false,
+          };
+          setChartInteractive(false);
+          stage.setPointerCapture?.(e.pointerId);
+        }
+        schedulePaint(120);
+        return;
+      }
+      if (draw.selectedId) {
+        draw.selectedId = null;
+        syncDrawButtons();
+        schedulePaint(80);
+      }
+      schedulePaint(260);
+      return;
+    }
+
+    if (!vis.drawings) { vis.drawings = true; saveVis(); syncVisibilityUi(); }
+    const pt = pxToPt(x, y, snap);
+    if (!pt) return;
+    e.stopPropagation();
+    e.preventDefault();
+
+    if (draw.tool === 'text') {
+      snapshotUndo();
+      const id = 'd-' + Math.random().toString(36).slice(2, 9);
+      draw.items.push({ id, type: 'text', color: draw.color, p1: pt, text: 'Notatka' });
+      draw.selectedId = id;
+      persistDraws();
+      if (!draw.stayActive) drawSetTool('select');
+      syncDrawButtons();
+      schedulePaint(80);
+      openTextEditor(id, e.clientX, e.clientY);
+      return;
+    }
+
+    setChartInteractive(false);
+    stage.setPointerCapture?.(e.pointerId);
+    draw.draft = {
+      id: 'd-' + Math.random().toString(36).slice(2, 9),
+      type: draw.tool,
+      color: draw.color,
+      p1: pt,
+      p2: pt,
+      startX: x,
+      startY: y,
+    };
+    schedulePaint(120);
+  }, { capture: true });
+
+  stage.addEventListener('pointermove', e => {
+    if (!chart) return;
+    const rect = stage.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const snap = draw.magnet || e.ctrlKey || e.metaKey;
+
+    if (draw.drag) {
+      const item = draw.items.find(it => it.id === draw.drag.id);
+      const cur = pxToPt(x, y, draw.drag.handle !== 'body' && snap);
+      if (item && cur) {
+        draw.drag.moved = true;
+        if (draw.drag.handle === 'p1') item.p1 = cur;
+        else if (draw.drag.handle === 'p2') item.p2 = cur;
+        else {
+          const dl = cur.logical - draw.drag.startPt.logical;
+          const dp = cur.price - draw.drag.startPt.price;
+          item.p1 = { logical: draw.drag.origP1.logical + dl, price: draw.drag.origP1.price + dp };
+          if (draw.drag.origP2) item.p2 = { logical: draw.drag.origP2.logical + dl, price: draw.drag.origP2.price + dp };
+        }
+        schedulePaint(80);
+      }
+      return;
+    }
+
+    if (draw.draft) {
+      let tx = x, ty = y;
+      if (draw.draft.type === 'line' && e.shiftKey) {
+        const s = applyShiftLineSnap(draw.draft.p1, x, y);
+        if (s) { tx = s.x; ty = s.y; }
+      }
+      const pt = pxToPt(tx, ty, snap);
+      if (pt) {
+        draw.draft.p2 = pt;
+        schedulePaint(80);
+      }
+      return;
+    }
+    if (e.buttons) schedulePaint(160);
+  }, { capture: true });
+
+  function finishPointer() {
+    if (draw.drag) {
+      const item = draw.items.find(it => it.id === draw.drag.id);
+      if (!draw.drag.moved) draw.undo.pop();
+      else if (item) persistDraws();
+      draw.drag = null;
+      setChartInteractive(true);
+      syncDrawButtons();
+      schedulePaint(80);
+    }
+    if (draw.draft) {
+      const d = draw.draft;
+      draw.draft = null;
+      setChartInteractive(true);
+      const a = ptToPx(d.p1), b = ptToPx(d.p2);
+      if (a && b && Math.hypot(b.x - a.x, b.y - a.y) >= 6) {
+        snapshotUndo();
+        draw.items.push({ id: d.id, type: d.type, color: d.color, p1: d.p1, p2: d.p2 });
+        draw.selectedId = d.id;
+        persistDraws();
+        if (!draw.stayActive) drawSetTool('select');
+      }
+      syncDrawButtons();
+      schedulePaint(80);
+    }
+  }
+
+  stage.addEventListener('pointerup', finishPointer, { capture: true });
+  stage.addEventListener('pointercancel', finishPointer, { capture: true });
+  stage.addEventListener('dblclick', e => {
+    if (draw.tool !== 'select') return;
+    const rect = stage.getBoundingClientRect();
+    const hit = hitTestDrawing(e.clientX - rect.left, e.clientY - rect.top);
+    if (hit && hit.item.type === 'text') openTextEditor(hit.item.id, e.clientX, e.clientY);
+  });
+
+  stage.addEventListener('touchstart', () => { touchPeeking = true; }, { passive: true });
+  stage.addEventListener('touchend', () => { touchPeeking = false; updateHud(); }, { passive: true });
+  stage.addEventListener('wheel', () => schedulePaint(200), { passive: true });
+  stage.addEventListener('touchmove', () => schedulePaint(200), { passive: true });
+
+  document.addEventListener('keydown', e => {
+    if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+    if (e.key === 'Escape') {
+      if (!visMenu.classList.contains('hidden')) { visMenu.classList.add('hidden'); btnVis.setAttribute('aria-expanded', 'false'); }
+      drawSetTool('select');
+      return;
+    }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && draw.selectedId) {
+      e.preventDefault();
+      drawDeleteBtn.click();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) drawRedoBtn.click();
+      else drawUndoBtn.click();
+    }
+  });
+
   function applyChart(LWC, data) {
     if (chart) {
       try { chart.remove(); } catch (_) {}
@@ -759,21 +1584,16 @@ const decodeAnonymousFragment = decodeChartFragment;
     chartData = data;
     const theme = data.theme || {};
     const light = isLightColor(theme.bg);
-    const gridCol = theme.showGrid ? (theme.grid || '#1c2330') : 'transparent';
-    const borderCol = theme.showGrid ? (theme.grid || '#1c2330') : (light ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,255,0.14)');
+    const wantGrid = Boolean(theme.showGrid) && vis.grid;
+    const gridCol = wantGrid ? (theme.grid || '#1c2330') : 'transparent';
+    const borderCol = wantGrid ? (theme.grid || '#1c2330') : (light ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,255,0.14)');
 
     chart = LWC.createChart(tvChartEl, {
       autoSize: true,
-      layout: {
-        background: { type: 'solid', color: theme.bg || '#0d1117' },
-        textColor: theme.text || '#8b98a9',
-      },
-      grid: {
-        vertLines: { color: gridCol },
-        horzLines: { color: gridCol },
-      },
+      layout: { background: { type: 'solid', color: theme.bg || '#0d1117' }, textColor: theme.text || '#8b98a9' },
+      grid: { vertLines: { color: gridCol }, horzLines: { color: gridCol } },
       rightPriceScale: { borderColor: borderCol, scaleMargins: { top: 0.08, bottom: 0.08 } },
-      timeScale: { borderColor: borderCol, timeVisible: true, secondsVisible: false, rightOffset: 14 },
+      timeScale: { borderColor: borderCol, timeVisible: true, secondsVisible: false, rightOffset: 12 },
       crosshair: { mode: LWC.CrosshairMode ? LWC.CrosshairMode.Normal : 0 },
       localization: { locale: 'pl-PL' },
     });
@@ -787,10 +1607,12 @@ const decodeAnonymousFragment = decodeChartFragment;
       borderDownColor: theme.borderDown || theme.candleDown || '#ef5350',
       wickUpColor: theme.wickUp || theme.candleUp || '#26a69a',
       wickDownColor: theme.wickDown || theme.candleDown || '#ef5350',
+      visible: vis.candles,
+      priceLineVisible: vis.candles,
+      lastValueVisible: vis.candles,
       priceFormat: { type: 'price', precision: digits, minMove: Math.pow(10, -digits) },
     });
 
-    // Lightweight Charts wymaga ściśle rosnących timestampów
     const cleanBars = [];
     let lastT = -Infinity;
     for (const b of data.candles || []) {
@@ -804,13 +1626,9 @@ const decodeAnonymousFragment = decodeChartFragment;
     if (data.symbol) {
       symBadge.textContent = data.timeframe ? `${data.symbol} · ${data.timeframe}` : data.symbol;
       symBadge.classList.remove('hidden');
-      watermark.textContent = symBadge.textContent;
-      watermark.style.color = light ? '#000000' : '#ffffff';
-      watermark.classList.remove('hidden');
       document.title = `${symBadge.textContent} — GemTrader`;
     } else {
       symBadge.classList.add('hidden');
-      watermark.classList.add('hidden');
     }
 
     const selIdx = (data.candidates || []).findIndex(c => c.selected);
@@ -819,11 +1637,13 @@ const decodeAnonymousFragment = decodeChartFragment;
     else activeTopMode = 0;
 
     metaBadge.textContent = data.version >= 2
-      ? `${cleanBars.length} świec${data.quant > 1 ? ` · q${data.quant}` : ''}`
-      : `${cleanBars.length} świec · skala R (v1)`;
+      ? (isPhone() ? `${cleanBars.length} ś.` : `${cleanBars.length} świec${data.quant > 1 ? ` · q${data.quant}` : ''}`)
+      : `${cleanBars.length} ś. (v1)`;
 
+    loadDraws();
     renderPills();
-    syncPriceLines();
+    initVisMenu();
+    syncVisibilityUi();
     chart.timeScale().fitContent();
     hoverBar = null;
     updateHud();
@@ -842,18 +1662,6 @@ const decodeAnonymousFragment = decodeChartFragment;
   }
 
   new ResizeObserver(() => schedulePaint(100)).observe(stage);
-  stage.addEventListener('pointerdown', () => schedulePaint(260), { passive: true });
-  stage.addEventListener('pointermove', e => { if (e.buttons) schedulePaint(160); }, { passive: true });
-  stage.addEventListener('wheel', () => schedulePaint(200), { passive: true });
-  stage.addEventListener('touchmove', () => schedulePaint(200), { passive: true });
-
-  togFibo.onclick = () => {
-    showFibo = !showFibo;
-    togFibo.classList.toggle('on', showFibo);
-    syncPriceLines();
-    updateHud();
-    schedulePaint(120);
-  };
   document.getElementById('fitBtn').onclick = () => {
     if (!chart) return;
     chart.timeScale().fitContent();
