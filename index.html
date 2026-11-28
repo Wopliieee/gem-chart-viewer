@@ -68,9 +68,7 @@
     border-radius: 8px; padding: 5px 9px; font-size: 11px; line-height: 1.4;
     max-width: calc(100% - 92px); backdrop-filter: blur(4px);
     font-variant-numeric: tabular-nums;
-    transition: left .15s;
   }
-  .hud.withRail { left: 54px; max-width: calc(100% - 136px); }
   .hud.dark {
     background: rgba(19, 23, 34, 0.78); border: 1px solid rgba(255, 255, 255, 0.14); color: #e2e8f0;
   }
@@ -99,28 +97,30 @@
   }
   .visMenu input[type="checkbox"] { accent-color: var(--ui-accent); width: 14px; height: 14px; }
 
-  /* Pasek narzędzi rysowania GemTrader */
+  /* Pasek narzędzi rysowania GemTrader — wyśrodkowany pionowo po lewej */
   .drawTools {
-    position: absolute; left: 8px; top: 8px; z-index: 6;
+    position: absolute; left: 8px; top: 50%; transform: translateY(-50%); z-index: 6;
     display: flex; flex-direction: column; align-items: center; gap: 3px;
+    max-height: calc(100% - 16px); overflow-y: auto; scrollbar-width: none;
     padding: 5px 4px; border-radius: 10px;
     background: rgba(43, 42, 38, 0.92); border: 1px solid var(--ui-border);
     box-shadow: 0 8px 22px rgba(0, 0, 0, .35); backdrop-filter: blur(6px);
   }
+  .drawTools::-webkit-scrollbar { display: none; }
   .drawTool {
     appearance: none; width: 28px; height: 28px; padding: 0;
     border-radius: 7px; border: 1px solid transparent; background: transparent;
     color: var(--ui-text); font-size: 13px; font-weight: 700; cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center;
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
   }
   .drawTool:hover { background: var(--ui-panel2); border-color: var(--ui-border); }
   .drawTool.active { background: var(--ui-accent); color: #fffdf7; border-color: var(--ui-accent); }
   .drawTool:disabled { opacity: .35; cursor: default; }
   .drawTool svg { width: 15px; height: 15px; display: block; }
-  .drawSep { width: 18px; height: 1px; background: var(--ui-border); margin: 2px 0; }
+  .drawSep { width: 18px; height: 1px; background: var(--ui-border); margin: 2px 0; flex: none; }
   .drawColor {
     width: 24px; height: 24px; border-radius: 6px; overflow: hidden; cursor: pointer;
-    border: 1px solid var(--ui-border); display: inline-flex; position: relative;
+    border: 1px solid var(--ui-border); display: inline-flex; position: relative; flex: none;
   }
   .drawColor input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
   .drawSwatch { width: 100%; height: 100%; display: block; background: #4a9eff; }
@@ -140,6 +140,46 @@
     border-radius: 6px; padding: 4px 9px; font-size: 12px; font-weight: 600; cursor: pointer;
   }
 
+  /* Dialog ustawień rysunków (jak w GemTraderze) */
+  dialog#drawingSettings {
+    margin: auto; padding: 0; border: 1px solid var(--ui-border); border-radius: 12px;
+    background: var(--ui-panel); color: var(--ui-text); max-width: 560px; width: calc(100vw - 24px);
+    max-height: calc(100vh - 28px); box-shadow: 0 18px 44px rgba(0, 0, 0, .6);
+  }
+  dialog#drawingSettings::backdrop { background: rgba(0, 0, 0, .55); }
+  .drawingSettingsForm { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; max-height: calc(100vh - 30px); }
+  .drawingSettingsForm h3 { margin: 0; font-size: 15px; color: var(--ui-text); }
+  .drawingSettingsForm h4 { margin: 4px 0 0; font-size: 13px; color: var(--ui-text); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .drawingHint { margin: 0; font-size: 11.5px; color: var(--ui-muted); line-height: 1.4; }
+  .drawingSettingsGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px 12px; }
+  .drawingSettingsForm label { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--ui-muted); }
+  .drawingSettingsForm label.rowCheck { flex-direction: row; align-items: center; gap: 7px; color: var(--ui-text); cursor: pointer; padding-top: 4px; }
+  .drawingSettingsForm input[type="number"],
+  .drawingSettingsForm input[type="text"],
+  .drawingSettingsForm select {
+    background: var(--ui-bg); color: var(--ui-text); border: 1px solid var(--ui-border);
+    border-radius: 6px; padding: 5px 8px; font-size: 12px;
+  }
+  .drawingSettingsForm input[type="color"] { width: 100%; height: 28px; padding: 1px; border: 1px solid var(--ui-border); background: var(--ui-bg); border-radius: 6px; cursor: pointer; }
+  .drawingSettingsForm input[type="checkbox"] { accent-color: var(--ui-accent); width: 15px; height: 15px; }
+  .drawingLevels { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; padding-right: 2px; }
+  .drawingLevel {
+    display: grid; grid-template-columns: 38px 1fr 48px 56px 96px 26px; gap: 6px; align-items: end;
+    background: var(--ui-bg); padding: 6px; border-radius: 8px; border: 1px solid var(--ui-border);
+  }
+  .drawingLevel button.rmLvl, .btnMini {
+    appearance: none; background: var(--ui-panel2); color: var(--ui-text); border: 1px solid var(--ui-border);
+    border-radius: 6px; padding: 4px 8px; font-size: 11.5px; cursor: pointer;
+  }
+  .drawingLevel button.rmLvl { height: 28px; padding: 0; font-weight: 700; }
+  .drawingLevel button.rmLvl:hover, .btnMini:hover { border-color: var(--ui-accent); }
+  .drawingActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+  .drawingActions button {
+    appearance: none; border: 1px solid var(--ui-border); background: var(--ui-panel2); color: var(--ui-text);
+    border-radius: 7px; padding: 7px 14px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .drawingActions button.primary { background: var(--ui-accent); border-color: var(--ui-accent); color: #fffdf7; }
+
   .empty {
     position: absolute; inset: 0; display: flex; flex-direction: column;
     align-items: center; justify-content: center; text-align: center; padding: 24px;
@@ -153,16 +193,10 @@
     .bar { padding: 4px 6px; min-height: 36px; gap: 4px; }
     .pill, .symPill { font-size: 11px; padding: 3px 7px; }
     .badge { font-size: 10px; padding: 2px 6px; }
-    .hud { left: 6px !important; top: 6px; font-size: 10px; padding: 3px 7px; max-width: calc(100% - 76px) !important; }
-    .drawTools {
-      left: 50%; top: auto; bottom: 8px; transform: translateX(-50%);
-      flex-direction: row; flex-wrap: nowrap; max-width: calc(100vw - 14px);
-      overflow-x: auto; scrollbar-width: none; padding: 4px 6px; gap: 3px;
-    }
-    .drawTools::-webkit-scrollbar { display: none; }
-    .drawSep { width: 1px; height: 18px; margin: 0 2px; }
-    .drawTool { width: 30px; height: 30px; flex: none; }
-    .drawColor { flex: none; }
+    .hud { left: 6px; top: 6px; font-size: 10px; padding: 3px 7px; max-width: calc(100% - 76px); }
+    .drawTools { left: 6px; padding: 4px 3px; }
+    .drawTool { width: 27px; height: 27px; }
+    .drawingLevel { grid-template-columns: 32px 1fr 40px 48px 78px 24px; gap: 4px; }
   }
 </style>
 </head>
@@ -212,6 +246,7 @@
       <button type="button" class="drawTool" id="drawStayActive" aria-pressed="false" title="Pozostań w trybie rysowania">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
       </button>
+      <button type="button" class="drawTool" id="drawSettings" title="Ustawienia rysunku / domyślne narzędzia">⚙</button>
       <span class="drawSep"></span>
       <button type="button" class="drawTool" id="drawUndo" title="Cofnij (Ctrl/Cmd+Z)">↶</button>
       <button type="button" class="drawTool" id="drawRedo" title="Ponów (Ctrl/Cmd+Shift+Z)">↷</button>
@@ -540,8 +575,16 @@ const decodeAnonymousFragment = decodeChartFragment;
 
 (function () {
   const TOP_PALETTE = ['#00BFA5', '#FF9800', '#AB47BC', '#4294ff'];
-  const FIB_RATIOS = [0, 0.236, 0.382, 0.5, 0.618, 0.75, 0.786, 1];
+  const DRAW_NAMES = { line: 'Linia trendu', fib: 'Zniesienia Fibonacciego', box: 'Prostokąt', text: 'Tekst' };
+  const DRAW_DEFAULT_FIB_LEVELS = [
+    { value: 1.0, enabled: true, color: '#ef5350', width: 1, dash: 'solid' },
+    { value: 0.75, enabled: true, color: '#4a9eff', width: 2, dash: 'solid' },
+    { value: 0.618, enabled: true, color: '#f0b429', width: 1, dash: 'dashed' },
+    { value: 0.5, enabled: true, color: '#8b98a9', width: 1, dash: 'dashed' },
+    { value: 0.0, enabled: true, color: '#26a69a', width: 1, dash: 'solid' },
+  ];
   const VIS_STORE_KEY = 'gt_viewer_visibility_v1';
+  const DRAW_DEFAULTS_KEY = 'gt_viewer_draw_defaults_v1';
   const DRAW_KEY_PREFIX = 'gt_viewer_draws_v1_';
 
   const stage = document.getElementById('stage');
@@ -561,6 +604,7 @@ const decodeAnonymousFragment = decodeChartFragment;
   const drawSwatch = document.getElementById('drawSwatch');
   const drawMagnetBtn = document.getElementById('drawMagnet');
   const drawStayBtn = document.getElementById('drawStayActive');
+  const drawSettingsBtn = document.getElementById('drawSettings');
   const drawUndoBtn = document.getElementById('drawUndo');
   const drawRedoBtn = document.getElementById('drawRedo');
   const drawDeleteBtn = document.getElementById('drawDelete');
@@ -627,6 +671,39 @@ const decodeAnonymousFragment = decodeChartFragment;
     editingId: null,
   };
 
+  function drawBaseStyle() {
+    return {
+      color: '#4a9eff', width: 2, dash: 'solid', fillColor: '#4a9eff', opacity: 0.12,
+      fontSize: 12, extendLeft: false, extendRight: false, showPrices: true, showLabels: true,
+      reverse: false, locked: false,
+      levels: DRAW_DEFAULT_FIB_LEVELS.map(l => ({ ...l })),
+    };
+  }
+  function drawDefaults(type) {
+    let saved = {};
+    try { saved = (JSON.parse(localStorage.getItem(DRAW_DEFAULTS_KEY) || '{}') || {})[type] || {}; } catch (_) {}
+    const base = drawBaseStyle();
+    const out = { ...base, ...saved };
+    if (Array.isArray(saved.levels)) out.levels = saved.levels.map(l => ({ ...l }));
+    return out;
+  }
+  function drawSaveDefaults(type, val) {
+    let all = {};
+    try { all = JSON.parse(localStorage.getItem(DRAW_DEFAULTS_KEY) || '{}') || {}; } catch (_) {}
+    const style = {};
+    for (const k of Object.keys(drawBaseStyle())) style[k] = val[k];
+    style.locked = false;
+    all[type] = style;
+    try { localStorage.setItem(DRAW_DEFAULTS_KEY, JSON.stringify(all)); } catch (_) {}
+  }
+  function drawDashArr(style) {
+    return style === 'dashed' ? [7, 4] : style === 'dotted' ? [2, 3] : [];
+  }
+  function drawFibPrice(d, ratio) {
+    return d.reverse
+      ? d.p1.price + (d.p2.price - d.p1.price) * ratio
+      : d.p2.price + (d.p1.price - d.p2.price) * ratio;
+  }
   function drawStorageKey() {
     const tok = (location.hash || '').slice(0, 48);
     return DRAW_KEY_PREFIX + tok;
@@ -799,7 +876,6 @@ const decodeAnonymousFragment = decodeChartFragment;
     const light = isLightColor(chartData.theme?.bg);
     hud.classList.toggle('light', light);
     hud.classList.toggle('dark', !light);
-    hud.classList.toggle('withRail', !mobile && vis.tools);
     hud.classList.remove('hidden');
 
     const bar = hoverBar || chartData.candles[chartData.candles.length - 1];
@@ -912,12 +988,14 @@ const decodeAnonymousFragment = decodeChartFragment;
   function paintSingleDrawing(ctx, d, isSel, lightBg, plotW, isDraft) {
     const a = ptToPx(d.p1);
     if (!a) return;
-    const col = d.color || '#4a9eff';
+    const style = { ...drawBaseStyle(), ...d };
+    const col = style.color || '#4a9eff';
+    const fontSz = Math.max(8, Math.min(36, Number(style.fontSize) || 12));
     if (d.type === 'text') {
       const txt = d.text || 'Notatka';
-      ctx.font = '600 12px "Segoe UI", -apple-system, sans-serif';
+      ctx.font = `600 ${fontSz}px "Segoe UI", -apple-system, sans-serif`;
       const tw = ctx.measureText(txt).width;
-      const bw = tw + 12, bh = 22;
+      const bw = tw + 12, bh = Math.max(20, fontSz + 9);
       ctx.fillStyle = lightBg ? 'rgba(255,255,255,0.92)' : 'rgba(19,23,34,0.88)';
       ctx.strokeStyle = isSel ? '#d97757' : col;
       ctx.lineWidth = isSel ? 1.8 : 1.1;
@@ -938,45 +1016,72 @@ const decodeAnonymousFragment = decodeChartFragment;
     const b = ptToPx(d.p2);
     if (!b) return;
     ctx.save();
-    if (isDraft) ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = Math.max(1, Number(style.width) || 2);
+    ctx.setLineDash(isDraft ? [4, 4] : drawDashArr(style.dash));
 
     if (d.type === 'line') {
-      ctx.strokeStyle = col;
-      ctx.lineWidth = isSel ? 2.4 : 1.8;
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      let ax = a.x, ay = a.y, bx = b.x, by = b.y;
+      const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy);
+      if (len > 0 && (style.extendLeft || style.extendRight)) {
+        const reach = (Math.hypot(plotW, 1200) + len) / len;
+        if (style.extendLeft) { ax = a.x - dx * reach; ay = a.y - dy * reach; }
+        if (style.extendRight) { bx = b.x + dx * reach; by = b.y + dy * reach; }
+      }
+      if (isSel) ctx.lineWidth += 0.6;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
     } else if (d.type === 'box') {
       const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
       const w = Math.abs(b.x - a.x), h = Math.abs(b.y - a.y);
-      ctx.fillStyle = hexAlpha(col, 0.14);
-      ctx.strokeStyle = col;
-      ctx.lineWidth = isSel ? 2.0 : 1.4;
+      const fillOp = Math.max(0, Math.min(1, Number(style.opacity ?? 0.14)));
+      ctx.fillStyle = hexAlpha(style.fillColor || col, fillOp);
       ctx.fillRect(x, y, w, h);
       ctx.strokeRect(x, y, w, h);
     } else if (d.type === 'fib') {
-      const x1 = Math.min(a.x, b.x), x2 = Math.max(a.x, b.x, a.x + 40);
-      const spanP = d.p2.price - d.p1.price;
-      const topY = Math.min(a.y, b.y), botY = Math.max(a.y, b.y);
-      ctx.fillStyle = hexAlpha(col, 0.06);
-      ctx.fillRect(x1, topY, Math.max(10, x2 - x1), Math.max(2, botY - topY));
+      const left = style.extendLeft ? 0 : Math.min(a.x, b.x);
+      const right = style.extendRight ? plotW : Math.max(a.x, b.x, a.x + 40);
+      const levels = (Array.isArray(style.levels) ? style.levels : DRAW_DEFAULT_FIB_LEVELS)
+        .filter(l => l.enabled !== false && Number.isFinite(Number(l.value)))
+        .map(l => ({ ...l, value: Number(l.value), price: drawFibPrice(d, Number(l.value)) }))
+        .sort((l1, l2) => l1.price - l2.price);
+      const fillOp = Math.max(0, Math.min(1, Number(style.opacity ?? 0.12)));
+      for (let i = 1; i < levels.length; i++) {
+        const ya = series.priceToCoordinate(levels[i - 1].price);
+        const yb = series.priceToCoordinate(levels[i].price);
+        if (ya == null || yb == null) continue;
+        ctx.fillStyle = hexAlpha(levels[i].color || col, fillOp);
+        ctx.fillRect(left, Math.min(ya, yb), Math.max(4, right - left), Math.abs(yb - ya));
+      }
       ctx.strokeStyle = hexAlpha(col, 0.55);
       ctx.lineWidth = 1;
       ctx.setLineDash([3, 3]);
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.font = '600 10px "Segoe UI", -apple-system, sans-serif';
+      ctx.font = `600 ${Math.max(8, Math.min(20, fontSz - 1))}px "Segoe UI", -apple-system, sans-serif`;
       ctx.textBaseline = 'bottom';
-      for (const ratio of FIB_RATIOS) {
-        const pVal = d.p2.price - spanP * ratio;
-        const py = series.priceToCoordinate(pVal);
+      for (const lv of levels) {
+        const py = series.priceToCoordinate(lv.price);
         if (py == null) continue;
-        const strong = ratio === 0 || ratio === 0.618 || ratio === 0.75 || ratio === 1;
-        ctx.strokeStyle = hexAlpha(col, strong ? 0.92 : 0.55);
-        ctx.lineWidth = ratio === 0.75 ? 1.8 : 1.1;
-        ctx.setLineDash(strong ? [] : [4, 4]);
-        ctx.beginPath(); ctx.moveTo(x1, py); ctx.lineTo(Math.min(plotW, x2), py); ctx.stroke();
-        ctx.fillStyle = col;
-        ctx.fillText(`${ratio} (${fmtPrice(pVal)})`, Math.max(4, x1 + 4), py - 2);
+        const lvCol = lv.color || col;
+        ctx.strokeStyle = lvCol;
+        ctx.lineWidth = Math.max(1, Number(lv.width) || 1);
+        ctx.setLineDash(isDraft ? [4, 4] : drawDashArr(lv.dash || 'solid'));
+        ctx.beginPath(); ctx.moveTo(left, py); ctx.lineTo(Math.min(plotW, right), py); ctx.stroke();
+        const parts = [];
+        if (style.showLabels !== false) parts.push(String(lv.value));
+        if (style.showPrices !== false) parts.push(`(${fmtPrice(lv.price)})`);
+        if (parts.length) {
+          ctx.fillStyle = lvCol;
+          ctx.fillText(parts.join(' '), Math.max(4, left + 4), py - 2);
+        }
       }
+    }
+    if ((d.type === 'line' || d.type === 'box') && d.text) {
+      ctx.setLineDash([]);
+      ctx.font = `600 ${fontSz}px "Segoe UI", -apple-system, sans-serif`;
+      ctx.fillStyle = col;
+      ctx.textBaseline = 'bottom';
+      const lx = (a.x + b.x) / 2, ly = (d.type === 'box' ? Math.min(a.y, b.y) : (a.y + b.y) / 2) - 5;
+      ctx.fillText(d.text, Math.max(4, lx - ctx.measureText(d.text).width / 2), ly);
     }
     ctx.setLineDash([]);
     if (isSel) {
@@ -1348,6 +1453,197 @@ const decodeAnonymousFragment = decodeChartFragment;
   };
   drawMagnetBtn.onclick = () => { draw.magnet = !draw.magnet; syncDrawButtons(); };
   drawStayBtn.onclick = () => { draw.stayActive = !draw.stayActive; syncDrawButtons(); };
+  drawSettingsBtn.onclick = () => openDrawingSettings();
+
+  function closeDrawingSettings() {
+    const dlg = document.getElementById('drawingSettings');
+    if (dlg) { try { dlg.close(); } catch (_) {} dlg.remove(); }
+  }
+
+  function openDrawingSettings(defaultType) {
+    closeDrawingSettings();
+    const selected = defaultType ? null : draw.items.find(it => it.id === draw.selectedId);
+    const type = defaultType || (selected ? selected.type : (draw.tool === 'select' ? 'fib' : draw.tool));
+    const draft = JSON.parse(JSON.stringify(selected ? { ...drawBaseStyle(), ...selected } : drawDefaults(type)));
+    if (type === 'fib' && (!Array.isArray(draft.levels) || !draft.levels.length)) {
+      draft.levels = DRAW_DEFAULT_FIB_LEVELS.map(l => ({ ...l }));
+    }
+
+    const dlg = document.createElement('dialog');
+    dlg.id = 'drawingSettings';
+    const form = document.createElement('form');
+    form.className = 'drawingSettingsForm';
+
+    const title = document.createElement('h3');
+    title.textContent = selected ? (DRAW_NAMES[type] || 'Rysunek') : 'Ustawienia narzędzia rysowania';
+    form.appendChild(title);
+
+    if (!selected) {
+      const lblTool = document.createElement('label');
+      lblTool.textContent = 'Narzędzie';
+      const selTool = document.createElement('select');
+      for (const [k, name] of Object.entries(DRAW_NAMES)) selTool.add(new Option(name, k));
+      selTool.value = type;
+      selTool.onchange = () => openDrawingSettings(selTool.value);
+      lblTool.appendChild(selTool);
+      form.appendChild(lblTool);
+    }
+
+    const hint = document.createElement('p');
+    hint.className = 'drawingHint';
+    hint.textContent = selected
+      ? 'Zmiany dotyczą zaznaczonego rysunku (możesz też zapisać jako styl domyślny).'
+      : 'Domyślny styl nowych rysunków tego typu zapisywany lokalnie w przeglądarce.';
+    form.appendChild(hint);
+
+    const grid = document.createElement('div');
+    grid.className = 'drawingSettingsGrid';
+    form.appendChild(grid);
+
+    const addField = (parent, labelText, obj, key, kind, opts = {}) => {
+      const lbl = document.createElement('label');
+      if (kind === 'checkbox') lbl.className = 'rowCheck';
+      const el = document.createElement(kind === 'select' ? 'select' : 'input');
+      if (kind === 'select') {
+        for (const [val, txt] of opts.choices || []) el.add(new Option(txt, val));
+      } else {
+        el.type = kind;
+      }
+      for (const k of ['min', 'max', 'step', 'maxLength']) if (opts[k] != null) el[k] = opts[k];
+      if (kind === 'checkbox') el.checked = Boolean(obj[key]);
+      else el.value = obj[key] ?? '';
+      el.addEventListener('input', () => {
+        obj[key] = kind === 'checkbox' ? el.checked : (kind === 'number' ? Number(el.value) : el.value);
+      });
+      if (kind === 'checkbox') {
+        lbl.append(el, document.createTextNode(labelText));
+      } else {
+        lbl.textContent = labelText;
+        lbl.appendChild(el);
+      }
+      parent.appendChild(lbl);
+      return el;
+    };
+
+    const dashChoices = { choices: [['solid', 'Ciągła'], ['dashed', 'Kreskowana'], ['dotted', 'Kropkowana']] };
+    addField(grid, type === 'text' ? 'Kolor tekstu' : type === 'fib' ? 'Kolor bazowy' : 'Kolor linii', draft, 'color', 'color');
+    if (type !== 'text') {
+      addField(grid, 'Grubość linii', draft, 'width', 'number', { min: 1, max: 8, step: 1 });
+      addField(grid, 'Styl linii', draft, 'dash', 'select', dashChoices);
+    }
+    if (type === 'box') addField(grid, 'Kolor wypełnienia', draft, 'fillColor', 'color');
+    if (type === 'box' || type === 'fib') addField(grid, 'Krycie wypełnienia (0–1)', draft, 'opacity', 'number', { min: 0, max: 1, step: 0.01 });
+    addField(grid, 'Rozmiar tekstu', draft, 'fontSize', 'number', { min: 8, max: 36, step: 1 });
+    if (type === 'line' || type === 'fib') {
+      addField(grid, 'Przedłuż w lewo', draft, 'extendLeft', 'checkbox');
+      addField(grid, 'Przedłuż w prawo', draft, 'extendRight', 'checkbox');
+    }
+
+    if (selected) {
+      addField(grid, 'Zablokuj przesuwanie', draft, 'locked', 'checkbox');
+      if (type === 'text' || type === 'line' || type === 'box') {
+        addField(grid, 'Treść', draft, 'text', 'text', { maxLength: 200 });
+      }
+      if (selected.p1) addField(grid, type === 'text' ? 'Cena' : 'Cena kotwicy 1', selected.type === 'text' ? draft.p1 : draft.p1, 'price', 'number', { step: 'any' });
+      if (selected.p2 && draft.p2) addField(grid, 'Cena kotwicy 2', draft.p2, 'price', 'number', { step: 'any' });
+    }
+
+    if (type === 'fib') {
+      addField(grid, 'Pokaż wartości poziomów', draft, 'showLabels', 'checkbox');
+      addField(grid, 'Pokaż ceny', draft, 'showPrices', 'checkbox');
+      addField(grid, 'Odwróć poziomy 0 ↔ 1', draft, 'reverse', 'checkbox');
+
+      const head = document.createElement('h4');
+      const headTxt = document.createElement('span');
+      headTxt.textContent = 'Poziomy Fibonacciego';
+      const resetLvls = document.createElement('button');
+      resetLvls.type = 'button';
+      resetLvls.className = 'btnMini';
+      resetLvls.textContent = 'Domyślne (1.0–0.0)';
+      resetLvls.onclick = () => {
+        draft.levels = DRAW_DEFAULT_FIB_LEVELS.map(l => ({ ...l }));
+        renderLevels();
+      };
+      head.append(headTxt, resetLvls);
+      form.appendChild(head);
+
+      const levelsBox = document.createElement('div');
+      levelsBox.className = 'drawingLevels';
+      form.appendChild(levelsBox);
+
+      const renderLevels = () => {
+        levelsBox.replaceChildren();
+        draft.levels.forEach((lv, idx) => {
+          const row = document.createElement('div');
+          row.className = 'drawingLevel';
+          addField(row, '', lv, 'enabled', 'checkbox');
+          addField(row, 'Poziom', lv, 'value', 'number', { min: -100, max: 100, step: 'any' });
+          addField(row, 'Kolor', lv, 'color', 'color');
+          addField(row, 'Grub.', lv, 'width', 'number', { min: 1, max: 8, step: 1 });
+          addField(row, 'Styl', lv, 'dash', 'select', dashChoices);
+          const rm = document.createElement('button');
+          rm.type = 'button';
+          rm.className = 'rmLvl';
+          rm.textContent = '×';
+          rm.title = 'Usuń poziom';
+          rm.onclick = () => { draft.levels.splice(idx, 1); renderLevels(); };
+          row.appendChild(rm);
+          levelsBox.appendChild(row);
+        });
+      };
+      renderLevels();
+
+      const addLvBtn = document.createElement('button');
+      addLvBtn.type = 'button';
+      addLvBtn.className = 'btnMini';
+      addLvBtn.textContent = '+ Dodaj poziom';
+      addLvBtn.onclick = () => {
+        if (draft.levels.length >= 40) return;
+        draft.levels.push({ value: 0.786, enabled: true, color: draft.color, width: 1, dash: 'solid' });
+        renderLevels();
+      };
+      form.appendChild(addLvBtn);
+    }
+
+    const defState = { save: false };
+    if (selected) addField(form, 'Użyj stylu jako domyślnego dla nowych rysunków', defState, 'save', 'checkbox');
+
+    const actions = document.createElement('div');
+    actions.className = 'drawingActions';
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.textContent = 'Anuluj';
+    cancelBtn.onclick = closeDrawingSettings;
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'submit';
+    saveBtn.className = 'primary';
+    saveBtn.textContent = selected ? 'Zastosuj' : 'Zapisz domyślne';
+    actions.append(cancelBtn, saveBtn);
+    form.appendChild(actions);
+
+    dlg.appendChild(form);
+    document.body.appendChild(dlg);
+
+    form.onsubmit = e => {
+      e.preventDefault();
+      if (!selected || defState.save) drawSaveDefaults(type, draft);
+      if (selected) {
+        snapshotUndo();
+        Object.assign(selected, draft);
+        persistDraws();
+      } else {
+        draw.color = draft.color;
+      }
+      closeDrawingSettings();
+      syncDrawButtons();
+      schedulePaint(80);
+    };
+    dlg.addEventListener('click', e => {
+      if (e.target === dlg) closeDrawingSettings();
+    });
+    dlg.addEventListener('cancel', e => { e.preventDefault(); closeDrawingSettings(); });
+    dlg.showModal();
+  }
   drawUndoBtn.onclick = () => {
     if (!draw.undo.length) return;
     draw.redo.push(JSON.stringify(draw.items));
@@ -1414,19 +1710,21 @@ const decodeAnonymousFragment = decodeChartFragment;
         e.stopPropagation();
         draw.selectedId = hit.item.id;
         syncDrawButtons();
-        const pt = pxToPt(x, y, false);
-        if (pt) {
-          snapshotUndo();
-          draw.drag = {
-            id: hit.item.id,
-            handle: hit.handle,
-            startPt: pt,
-            origP1: { ...hit.item.p1 },
-            origP2: hit.item.p2 ? { ...hit.item.p2 } : null,
-            moved: false,
-          };
-          setChartInteractive(false);
-          stage.setPointerCapture?.(e.pointerId);
+        if (!hit.item.locked) {
+          const pt = pxToPt(x, y, false);
+          if (pt) {
+            snapshotUndo();
+            draw.drag = {
+              id: hit.item.id,
+              handle: hit.handle,
+              startPt: pt,
+              origP1: { ...hit.item.p1 },
+              origP2: hit.item.p2 ? { ...hit.item.p2 } : null,
+              moved: false,
+            };
+            setChartInteractive(false);
+            stage.setPointerCapture?.(e.pointerId);
+          }
         }
         schedulePaint(120);
         return;
@@ -1446,10 +1744,11 @@ const decodeAnonymousFragment = decodeChartFragment;
     e.stopPropagation();
     e.preventDefault();
 
+    const styleDefaults = drawDefaults(draw.tool);
     if (draw.tool === 'text') {
       snapshotUndo();
       const id = 'd-' + Math.random().toString(36).slice(2, 9);
-      draw.items.push({ id, type: 'text', color: draw.color, p1: pt, text: 'Notatka' });
+      draw.items.push({ ...styleDefaults, id, type: 'text', color: draw.color || styleDefaults.color, p1: pt, text: 'Notatka' });
       draw.selectedId = id;
       persistDraws();
       if (!draw.stayActive) drawSetTool('select');
@@ -1462,9 +1761,11 @@ const decodeAnonymousFragment = decodeChartFragment;
     setChartInteractive(false);
     stage.setPointerCapture?.(e.pointerId);
     draw.draft = {
+      ...styleDefaults,
       id: 'd-' + Math.random().toString(36).slice(2, 9),
       type: draw.tool,
-      color: draw.color,
+      color: draw.color || styleDefaults.color,
+      fillColor: draw.tool === 'box' ? (draw.color || styleDefaults.fillColor) : styleDefaults.fillColor,
       p1: pt,
       p2: pt,
       startX: x,
@@ -1531,7 +1832,8 @@ const decodeAnonymousFragment = decodeChartFragment;
       const a = ptToPx(d.p1), b = ptToPx(d.p2);
       if (a && b && Math.hypot(b.x - a.x, b.y - a.y) >= 6) {
         snapshotUndo();
-        draw.items.push({ id: d.id, type: d.type, color: d.color, p1: d.p1, p2: d.p2 });
+        const { startX, startY, ...cleanDraft } = d;
+        draw.items.push(cleanDraft);
         draw.selectedId = d.id;
         persistDraws();
         if (!draw.stayActive) drawSetTool('select');
@@ -1547,7 +1849,11 @@ const decodeAnonymousFragment = decodeChartFragment;
     if (draw.tool !== 'select') return;
     const rect = stage.getBoundingClientRect();
     const hit = hitTestDrawing(e.clientX - rect.left, e.clientY - rect.top);
-    if (hit && hit.item.type === 'text') openTextEditor(hit.item.id, e.clientX, e.clientY);
+    if (hit) {
+      draw.selectedId = hit.item.id;
+      syncDrawButtons();
+      openDrawingSettings();
+    }
   });
 
   stage.addEventListener('touchstart', () => { touchPeeking = true; }, { passive: true });
@@ -1556,7 +1862,8 @@ const decodeAnonymousFragment = decodeChartFragment;
   stage.addEventListener('touchmove', () => schedulePaint(200), { passive: true });
 
   document.addEventListener('keydown', e => {
-    if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+    if (document.getElementById('drawingSettings')) return;
+    if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
     if (e.key === 'Escape') {
       if (!visMenu.classList.contains('hidden')) { visMenu.classList.add('hidden'); btnVis.setAttribute('aria-expanded', 'false'); }
       drawSetTool('select');
