@@ -1,0 +1,1813 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GemTrader — Zewnętrzne Statystyki Backtestu</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #1f1e1b;
+    --bg2: #262522;
+    --panel: #2b2a26;
+    --panel2: #35332e;
+    --panel3: #3d3a34;
+    --border: #403d36;
+    --border2: #4c483f;
+    --text: #f0ece2;
+    --muted: #a9a191;
+    --dim: #7d7565;
+    --accent: #d97757;
+    --accent-soft: rgba(217,119,87,.14);
+    --green: #26a69a;
+    --green-bright: #34d399;
+    --red: #ef5350;
+    --gold: #dda94b;
+    --blue: #38bdf8;
+    --violet: #9c6bff;
+    --radius: 12px;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Inter, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; background: var(--bg); color: var(--text); font: 13.5px/1.5 var(--sans); }
+  body {
+    background:
+      radial-gradient(circle at 8% 0, rgba(52,211,153,.07), transparent 30rem),
+      radial-gradient(circle at 92% 4%, rgba(217,119,87,.08), transparent 28rem),
+      var(--bg);
+  }
+  button, select, input { font: inherit; color: inherit; }
+  .hidden { display: none !important; }
+  .pos { color: var(--green-bright) !important; }
+  .neg { color: var(--red) !important; }
+  .gold { color: var(--gold) !important; }
+  .muted { color: var(--muted); }
+  .dim { color: var(--dim); }
+
+  /* Topbar */
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 18px;
+    background: rgba(38,37,34,.92); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brandMark {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: var(--accent); color: #fffdf7;
+    display: inline-flex; align-items: center; justify-content: center;
+    font: 700 16px/1 var(--serif); flex: none;
+    box-shadow: 0 4px 12px rgba(217,119,87,.3);
+  }
+  .brandText { display: flex; flex-direction: column; min-width: 0; }
+  .brandText b { font-size: 13.5px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brandText small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topActions { display: flex; align-items: center; gap: 7px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+  .verBadge {
+    font-size: 11px; color: var(--muted); background: var(--panel); border: 1px solid var(--border);
+    padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  .typePill {
+    font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+    padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+    background: var(--accent-soft); border: 1px solid rgba(217,119,87,.38); color: #f3a68c;
+  }
+  .typePill.struct { background: rgba(156,107,255,.15); border-color: rgba(156,107,255,.4); color: #c9b0ff; }
+  .btn {
+    appearance: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--border2); background: var(--panel2); color: var(--text);
+    border-radius: 8px; padding: 6px 11px; font-size: 12px; font-weight: 600;
+    transition: background .12s, border-color .12s, transform .08s; white-space: nowrap;
+  }
+  .btn:hover { background: var(--panel3); border-color: #635e53; }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fffdf7; }
+  .btn.primary:hover { background: #c4623f; border-color: #c4623f; }
+  .btn.ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+  .btn.ghost:hover { color: var(--text); background: var(--panel2); }
+  .btn.mini { padding: 4px 9px; font-size: 11.5px; border-radius: 7px; }
+  .btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* Container */
+  .wrap { max-width: 1420px; margin: 0 auto; padding: 18px 18px 48px; display: flex; flex-direction: column; gap: 16px; }
+
+  /* Empty / Error state */
+  .stateCard {
+    max-width: 640px; margin: 72px auto; padding: 28px 30px; text-align: center;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    box-shadow: 0 18px 48px rgba(0,0,0,.35);
+  }
+  .stateCard h2 { font-size: 20px; margin-bottom: 10px; }
+  .stateCard p { color: var(--muted); margin-bottom: 10px; }
+  .stateCard code {
+    display: inline-block; background: var(--bg2); border: 1px solid var(--border);
+    padding: 3px 8px; border-radius: 6px; font-size: 12px; color: var(--accent);
+  }
+
+  /* Hero */
+  .btSumHeroBar {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;
+    padding: 18px 20px; border-radius: 16px;
+    background: linear-gradient(135deg, rgba(52,211,153,.09), rgba(217,119,87,.05) 55%, transparent), var(--panel);
+    border: 1px solid var(--border);
+  }
+  .btSumHeroBar.loss {
+    background: linear-gradient(135deg, rgba(239,83,80,.10), rgba(217,119,87,.05) 55%, transparent), var(--panel);
+  }
+  .btSumHeroBar.struct {
+    background: linear-gradient(135deg, rgba(156,107,255,.11), rgba(56,189,248,.05) 55%, transparent), var(--panel);
+  }
+  .btSumHeroTitleRow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .btSumHeroTitleRow h1 { font-size: clamp(20px, 2.6vw, 27px); letter-spacing: -.02em; line-height: 1.15; }
+  .btSumHeroMeta { display: flex; flex-wrap: wrap; gap: 7px 14px; margin-top: 7px; color: var(--muted); font-size: 12.5px; }
+  .btSumHeroMeta b { color: var(--text); }
+  .btSumHeroRight { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .heroCallout { font-size: clamp(22px, 3vw, 30px); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .heroCalloutSub { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .btStatusPill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px;
+    font-size: 11px; font-weight: 700;
+  }
+  .btStatusPill i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .btStatusPill.ok { color: var(--green-bright); background: rgba(52,211,153,.14); border: 1px solid rgba(52,211,153,.35); }
+  .btStatusPill.warn { color: var(--gold); background: rgba(221,169,75,.14); border: 1px solid rgba(221,169,75,.35); }
+  .btStatusPill.err { color: var(--red); background: rgba(239,83,80,.14); border: 1px solid rgba(239,83,80,.35); }
+  .convPills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+  .convPills span {
+    font-size: 11px; color: var(--muted); background: var(--bg2); border: 1px solid var(--border);
+    padding: 2px 8px; border-radius: 999px;
+  }
+  .btCoverageAlert {
+    padding: 10px 14px; border-radius: 10px; font-size: 12.5px;
+    background: rgba(221,169,75,.10); border: 1px solid rgba(221,169,75,.38); color: #f4cf86;
+  }
+  .tierNotice {
+    padding: 8px 13px; border-radius: 10px; font-size: 12px; color: var(--muted);
+    background: rgba(56,189,248,.07); border: 1px solid rgba(56,189,248,.24);
+  }
+
+  /* Quick KPI cards */
+  .btQuickMetrics { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+  .btQuickMetric {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0;
+  }
+  .btQuickMetric span { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--dim); }
+  .btQuickMetric strong { font-size: 19px; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btQuickMetric small { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btQuickMetric.pos strong { color: var(--green-bright); }
+  .btQuickMetric.neg strong { color: var(--red); }
+
+  /* Tabs / Scope row */
+  .btSumNavRow {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 8px 10px; background: var(--bg2); border: 1px solid var(--border); border-radius: 12px;
+  }
+  .btSumViewModeTabs, .btSumScopeTabs, .btSumFilterTabs { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  .tabBtn {
+    appearance: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 8px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 600;
+    transition: all .12s; white-space: nowrap;
+  }
+  .tabBtn:hover { color: var(--text); background: var(--panel2); }
+  .tabBtn.active { color: #fffdf7; background: var(--accent); border-color: var(--accent); }
+  .tabBtn.scope.active { background: var(--panel3); border-color: var(--accent); color: var(--text); }
+  .pill {
+    font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px;
+    background: rgba(255,255,255,.12); color: inherit;
+  }
+
+  /* Charts */
+  .btOverviewCharts { display: flex; flex-direction: column; gap: 12px; }
+  .btSumCharts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .btSumCharts.single { grid-template-columns: minmax(0, 1fr); }
+  .btChartCard {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px 16px 12px; min-width: 0; display: flex; flex-direction: column; gap: 8px;
+  }
+  .btChartCardHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .btChartHeadLeft, .btChartHeadRight { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btChartCardTitle { font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 7px; }
+  .btChartLegend { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .btChartLegendItem, .btChartLegendToggle {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted);
+    padding: 2px 7px; border-radius: 999px; background: var(--bg2); border: 1px solid var(--border);
+  }
+  .btChartLegendToggle { cursor: pointer; }
+  .btChartLegendToggle.isOff { opacity: .45; text-decoration: line-through; }
+  .btChartLegendItem i, .btChartLegendToggle i { width: 10px; height: 3px; border-radius: 2px; display: inline-block; }
+  .btChartCardBadge {
+    font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+    background: var(--bg2); border: 1px solid var(--border); font-variant-numeric: tabular-nums;
+  }
+  .btChartCardBadge.pos { color: var(--green-bright); border-color: rgba(52,211,153,.35); background: rgba(52,211,153,.11); }
+  .btChartCardBadge.neg { color: var(--red); border-color: rgba(239,83,80,.35); background: rgba(239,83,80,.11); }
+  .btChartReadout {
+    display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; min-height: 22px;
+    padding: 4px 9px; border-radius: 7px; background: var(--bg2); border: 1px solid rgba(255,255,255,.04);
+    font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums;
+  }
+  .btCrItem b { color: var(--text); }
+  .btCrTime { color: var(--accent); font-weight: 700; }
+  .btCrHint { margin-left: auto; font-size: 11px; color: var(--dim); }
+  .btCrEv { font-weight: 800; padding: 1px 6px; border-radius: 5px; background: rgba(255,255,255,.06); }
+  .btChartStage { position: relative; width: 100%; user-select: none; }
+  svg.btChartSvg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+  .btChartSelection { fill: rgba(217,119,87,.18); stroke: var(--accent); stroke-width: 1; }
+  .btChartChX, .btChartChY { stroke: rgba(240,236,226,.34); stroke-width: 1; stroke-dasharray: 3 3; }
+  .btChartTooltip {
+    position: absolute; z-index: 10; pointer-events: none; min-width: 190px; max-width: 260px;
+    padding: 9px 11px; border-radius: 10px; font-size: 11.5px; line-height: 1.45;
+    background: rgba(24,24,21,.96); border: 1px solid var(--border2);
+    box-shadow: 0 12px 28px rgba(0,0,0,.5); font-variant-numeric: tabular-nums;
+  }
+  .btTtTime { font-weight: 700; color: var(--accent); margin-bottom: 5px; border-bottom: 1px solid var(--border); padding-bottom: 3px; }
+  .btTtRow { display: flex; justify-content: space-between; gap: 12px; }
+  .btTtRow span { color: var(--muted); }
+  .btTtEv { margin-top: 5px; padding: 2px 6px; border: 1px solid; border-radius: 5px; font-size: 10.5px; font-weight: 800; text-align: center; }
+  .btChartEmpty { padding: 36px 12px; text-align: center; color: var(--dim); font-size: 12.5px; }
+  .btOverviewChartsFoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 0 4px; }
+  .hint { font-size: 12px; color: var(--muted); }
+
+  /* Tables */
+  .sectionCard {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
+  }
+  .sectionHead {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 13px 16px; border-bottom: 1px solid var(--border);
+  }
+  .sectionHead h3 { font-size: 14.5px; }
+  .tableWrap { overflow-x: auto; }
+  table.dataTable { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  table.dataTable th, table.dataTable td { padding: 10px 12px; border-bottom: 1px solid rgba(64,61,54,.65); text-align: left; white-space: nowrap; }
+  table.dataTable th {
+    background: var(--bg2); color: var(--muted); font-size: 10.5px; text-transform: uppercase;
+    letter-spacing: .05em; cursor: pointer; user-select: none;
+  }
+  table.dataTable th:hover { color: var(--text); }
+  table.dataTable tbody tr:last-child td { border-bottom: 0; }
+  table.dataTable tbody tr:hover { background: rgba(255,255,255,.03); }
+
+  /* Stat groups */
+  .btStatGroupsGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .btStatGroupCard {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+  }
+  .btStatGroupCard h4 { font-size: 13.5px; margin-bottom: 10px; padding-bottom: 7px; border-bottom: 1px solid var(--border); color: var(--text); }
+  .btStatRow {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+    padding: 5px 0; border-bottom: 1px dashed rgba(64,61,54,.55); font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .btStatRow:last-child { border-bottom: 0; }
+  .btStatRow span { color: var(--muted); }
+
+  /* Analytics insights */
+  .insightsGrid { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 12px; }
+  .insightCard {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+    display: flex; flex-direction: column; gap: 10px; min-width: 0;
+  }
+  .insightCard h4 { font-size: 13.5px; }
+  .miniBars { display: flex; align-items: flex-end; gap: 6px; height: 128px; padding: 6px 2px 0; border-bottom: 1px solid var(--border); }
+  .miniBarCol { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; min-width: 0; }
+  .miniBarTrack { flex: 1; width: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; }
+  .miniBarZero { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(255,255,255,.15); }
+  .miniBar { position: absolute; width: 72%; max-width: 28px; border-radius: 3px; min-height: 2px; }
+  .miniBar.pos { background: var(--green-bright); bottom: 50%; }
+  .miniBar.neg { background: var(--red); top: 50%; }
+  .miniBarLbl { font-size: 10px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .weekdayRows { display: flex; flex-direction: column; gap: 6px; }
+  .wdRow { display: grid; grid-template-columns: 42px 1fr 78px 50px; align-items: center; gap: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .wdTrack { height: 8px; border-radius: 99px; background: rgba(255,255,255,.07); overflow: hidden; }
+  .wdFill { height: 100%; border-radius: 99px; }
+
+  /* DD Slider */
+  .ddSliderGrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .ddCell { background: var(--bg2); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; }
+  .ddCell span { display: block; font-size: 10.5px; color: var(--dim); text-transform: uppercase; }
+  .ddCell b { display: block; font-size: 15px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); margin: 10px 0 4px; }
+
+  /* Calendar Journal */
+  .btCalJournal { display: flex; flex-direction: column; gap: 14px; }
+  .btCalStatsBar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+  .btCalStatItem {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 11px;
+    padding: 10px 12px; display: flex; flex-direction: column; gap: 3px;
+  }
+  .btCalStatLabel { font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--dim); font-weight: 700; }
+  .btCalStatVal { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .btCalMonthCard {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+  }
+  .btCalMonthHead {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  }
+  .btCalMonthTitle { font-size: 15px; font-weight: 700; }
+  .btCalMonthBadges { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px;
+    font-size: 11px; font-weight: 800; letter-spacing: .03em;
+  }
+  .badge.BUY { background: rgba(38,166,154,.18); color: var(--green-bright); border: 1px solid rgba(38,166,154,.35); }
+  .badge.SELL { background: rgba(239,83,80,.18); color: #ff8581; border: 1px solid rgba(239,83,80,.35); }
+  .btCalGrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .btCalDayColHead { text-align: center; font-size: 11px; font-weight: 700; color: var(--dim); padding-bottom: 4px; }
+  .btCalDay {
+    min-height: 76px; padding: 7px 8px; border-radius: 10px;
+    background: var(--bg2); border: 1px solid rgba(64,61,54,.65);
+    display: flex; flex-direction: column; justify-content: space-between; gap: 5px;
+  }
+  .btCalDayEmpty { background: transparent; border-color: transparent; }
+  .btCalDayWeekend { opacity: .55; }
+  .btCalDayHasTrades { cursor: pointer; opacity: 1; transition: border-color .12s, transform .08s; }
+  .btCalDayHasTrades:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .btCalDayProfit { background: rgba(38,166,154,.12); border-color: rgba(52,211,153,.35); }
+  .btCalDayLoss { background: rgba(239,83,80,.12); border-color: rgba(239,83,80,.35); }
+  .btCalDayBe { background: rgba(221,169,75,.11); border-color: rgba(221,169,75,.35); }
+  .btCalDay.selected { box-shadow: 0 0 0 2px var(--accent); }
+  .btCalDayTop { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; flex-wrap: wrap; }
+  .btCalDayNum { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .btCalDayPnl { font-size: 11.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .btCalDayPills { display: flex; flex-wrap: wrap; gap: 3px; }
+  .btCalMiniPill { font-size: 9.5px; font-weight: 800; padding: 1px 5px; border-radius: 4px; }
+  .btCalMiniPill.tp { background: rgba(52,211,153,.22); color: #6ee7b7; }
+  .btCalMiniPill.sl { background: rgba(239,83,80,.22); color: #fca5a5; }
+  .btCalMiniPill.be { background: rgba(221,169,75,.22); color: #fcd34d; }
+  .btCalMiniPill.ot { background: rgba(56,189,248,.22); color: #7dd3fc; }
+  .btCalDayFilterBanner {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 10px 14px; border-radius: 10px;
+    background: var(--accent-soft); border: 1px solid rgba(217,119,87,.4);
+  }
+  .outcomeChip {
+    display: inline-flex; padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+  }
+  .outcomeChip.tp_hit { background: rgba(52,211,153,.16); color: #6ee7b7; }
+  .outcomeChip.sl_hit { background: rgba(239,83,80,.16); color: #fca5a5; }
+  .outcomeChip.be_exit { background: rgba(221,169,75,.16); color: #fcd34d; }
+  .outcomeChip.trailing_exit, .outcomeChip.protected_exit, .outcomeChip.closed_by_analysis { background: rgba(56,189,248,.16); color: #7dd3fc; }
+  .outcomeChip.open_at_horizon { background: rgba(148,163,184,.16); color: #cbd5e1; }
+
+  /* Disclosures */
+  details.disc {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px;
+  }
+  details.disc summary { cursor: pointer; font-weight: 700; font-size: 13px; color: var(--muted); }
+  details.disc[open] summary { color: var(--text); margin-bottom: 8px; }
+  .discGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; margin-top: 8px; }
+  .discCell { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .discCell small { display: block; color: var(--dim); font-size: 10.5px; }
+  .discCell b { font-size: 14px; font-variant-numeric: tabular-nums; }
+
+  /* Modal */
+  .modalBackdrop {
+    position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.72); backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center; padding: 18px;
+  }
+  .modalBox {
+    width: min(1160px, 100%); max-height: 92vh; overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--border2); border-radius: 16px;
+    padding: 16px 18px; box-shadow: 0 24px 60px rgba(0,0,0,.6);
+  }
+  .modalHead { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .modalStats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+
+  .footer {
+    text-align: center; color: var(--dim); font-size: 11.5px; padding: 14px 12px 26px;
+    border-top: 1px solid var(--border); margin-top: 8px;
+  }
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 80;
+    background: #1b1a17; border: 1px solid var(--accent); color: var(--text);
+    padding: 9px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    box-shadow: 0 10px 26px rgba(0,0,0,.5);
+  }
+
+  /* Responsive */
+  @media (max-width: 1100px) {
+    .btQuickMetrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .btStatGroupsGrid, .insightsGrid { grid-template-columns: minmax(0, 1fr); }
+    .btCalStatsBar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (max-width: 760px) {
+    .topbar { padding: 9px 12px; flex-wrap: wrap; }
+    .wrap { padding: 12px 10px 36px; }
+    .btQuickMetrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .btSumCharts { grid-template-columns: minmax(0, 1fr); }
+    .btCalStatsBar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .btCalGrid { gap: 4px; }
+    .btCalDay { min-height: 58px; padding: 5px; }
+    .btCalDayPnl { font-size: 10px; }
+    .ddSliderGrid, .modalStats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .btSumHeroRight { align-items: flex-start; text-align: left; }
+    .btCrHint { display: none; }
+  }
+  @media print {
+    :root { color-scheme: light; --bg: #fff; --bg2: #f4f4f2; --panel: #fff; --panel2: #f0f0ee; --border: #ccc; --text: #161616; --muted: #555; --dim: #666; }
+    body { background: #fff; }
+    .topbar .topActions .btn, .btSumNavRow, .btChartTools, .btJumpChartsBtn, #btDdSliderSection, .toast { display: none !important; }
+    .btChartCard, .btQuickMetric, .btCalMonthCard, .sectionCard { break-inside: avoid; box-shadow: none; }
+    .btCalDay { opacity: 1 !important; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brandMark">G</span>
+    <span class="brandText">
+      <b id="topTitle">GemTrader — Zewnętrzne statystyki backtestu</b>
+      <small id="topSub">Dekodowanie lokalne w przeglądarce (#bt1) · bez wysyłania danych na serwer</small>
+    </span>
+  </div>
+  <div class="topActions">
+    <span id="topTypePill" class="typePill hidden"></span>
+    <span id="topVerBadge" class="verBadge hidden"></span>
+    <button type="button" class="btn mini ghost" id="btnCopyLink" title="Kopiuj pełny link do tych statystyk">
+      <svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+      <span>Kopiuj link</span>
+    </button>
+    <button type="button" class="btn mini" id="btnPrint" title="Drukuj lub zapisz jako PDF">
+      <svg viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      <span>Drukuj / PDF</span>
+    </button>
+  </div>
+</header>
+
+<main id="app" class="wrap"></main>
+<footer class="footer" id="footer">GemTrader · statyczny podgląd podsumowania backtestu · dane dekodowane wyłącznie lokalnie z fragmentu URL <code>#bt1</code></footer>
+<div id="modalRoot"></div>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+"use strict";
+
+/* ---------- Narzędzia pomocnicze ---------- */
+const OUTCOME_LABELS = {
+  tp_hit: "Take Profit",
+  sl_hit: "Stop Loss",
+  be_exit: "Break-Even",
+  trailing_exit: "Trailing Exit",
+  protected_exit: "Ochrona DD/SL",
+  closed_by_analysis: "Zamkn. analizą",
+  open_at_horizon: "Otwarta",
+};
+const CODE_TO_OUTCOME = {
+  1: "tp_hit",
+  2: "sl_hit",
+  3: "be_exit",
+  4: "trailing_exit",
+  5: "protected_exit",
+  6: "closed_by_analysis",
+  7: "open_at_horizon",
+};
+const CODE_TO_EV = { 0: "", 1: "close", 2: "dd_guard", 3: "margin_stop_out" };
+const CLOSED_OUTCOMES = new Set(["tp_hit", "sl_hit", "be_exit", "trailing_exit", "protected_exit", "closed_by_analysis"]);
+const COV_LABELS = { completed: "Ukończony", incomplete: "Niepełny", failed: "Błąd danych", cancelled: "Anulowany", running: "W trakcie" };
+const MONTH_NAMES_PL = ["Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec", "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"];
+const MONTH_SHORT_PL = ["Sty", "Lut", "Mar", "Kwi", "Maj", "Cze", "Lip", "Sie", "Wrz", "Paź", "Lis", "Gru"];
+const WD_SHORT_PL = ["Pn", "Wt", "Śr", "Cz", "Pt", "So", "Nd"];
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function num(v, dec = 2) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return "—";
+  return n.toLocaleString("pl-PL", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function numSmart(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return "—";
+  return Math.abs(n - Math.round(n)) < 1e-6 ? Math.round(n).toLocaleString("pl-PL") : num(n, 2);
+}
+function pnum(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return "—";
+  if (Math.abs(n) >= 1000) return n.toFixed(2);
+  if (Math.abs(n) >= 10) return n.toFixed(3);
+  return n.toFixed(5);
+}
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.add("hidden"), 2600);
+}
+function fmtDateTime(serverEpoch, serverOffsetSec = 0, tzName = "auto") {
+  const ep = Number(serverEpoch);
+  if (!Number.isFinite(ep) || ep <= 0) return "—";
+  const utcMs = (ep - (Number(serverOffsetSec) || 0)) * 1000;
+  try {
+    const opts = { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false };
+    if (tzName && tzName !== "auto") opts.timeZone = tzName;
+    return new Intl.DateTimeFormat("pl-PL", opts).format(new Date(utcMs));
+  } catch {
+    const d = new Date(utcMs);
+    return `${String(d.getUTCDate()).padStart(2, "0")}.${String(d.getUTCMonth() + 1).padStart(2, "0")}.${d.getUTCFullYear()} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+  }
+}
+function fmtDayPl(dayKey) {
+  const m = String(dayKey || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : String(dayKey || "—");
+}
+
+/* ---------- Dekoder #bt1.<token> ---------- */
+function b64uToBytes(token) {
+  const b64 = String(token || "").replace(/-/g, "+").replace(/_/g, "/");
+  const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+  const bin = atob(b64 + pad);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function inflateZlibBytes(rawBytes) {
+  if (typeof DecompressionStream !== "function") {
+    throw new Error("Ta przeglądarka nie obsługuje DecompressionStream('deflate'). Otwórz link w nowoczesnej przeglądarce (Chrome, Safari, Firefox, Edge).");
+  }
+  const ds = new DecompressionStream("deflate");
+  const writer = ds.writable.getWriter();
+  writer.write(rawBytes);
+  writer.close();
+  const buf = await new Response(ds.readable).arrayBuffer();
+  return new Uint8Array(buf);
+}
+function expandM1Series(packed) {
+  if (!packed || !Array.isArray(packed.op) || packed.op.length < 2) return [];
+  const q = Number(packed.q) || 100;
+  const evMap = new Map();
+  if (Array.isArray(packed.ev)) {
+    for (const pair of packed.ev) {
+      if (Array.isArray(pair) && pair.length >= 2) evMap.set(Number(pair[0]), CODE_TO_EV[Number(pair[1])] || "");
+    }
+  }
+  const out = [];
+  let t = Number(packed.t0) || 0;
+  let w = Number(packed.w0) || 0;
+  let b = Number(packed.b0) || 0;
+  for (let i = 0; i < packed.op.length; i++) {
+    if (i > 0) {
+      t += Number(packed.dt[i - 1]) || 0;
+      w += Number(packed.dw[i - 1]) || 0;
+      b += Number(packed.db[i - 1]) || 0;
+    }
+    const ev = evMap.get(i) || "";
+    out.push({
+      t,
+      w: w / q,
+      b: b / q,
+      m: (Number(packed.m[i]) || 0) / q,
+      op: Number(packed.op[i]) || 0,
+      pd: Number((packed.pd || [])[i]) || 0,
+      ev,
+    });
+  }
+  return out;
+}
+function expandSimpleCurve(packed) {
+  if (!packed || !Array.isArray(packed.dt)) return [];
+  const q = Number(packed.q) || 100;
+  let t = Number(packed.t0) || 0;
+  let v = Number(packed.v0) || 0;
+  const out = [{ t, v: v / q }];
+  for (let i = 0; i < packed.dt.length; i++) {
+    t += Number(packed.dt[i]) || 0;
+    v += Number(packed.dv[i]) || 0;
+    out.push({ t, v: v / q });
+  }
+  return out;
+}
+function expandTrades(packed, symbols) {
+  if (!packed || !Array.isArray(packed.si) || !packed.si.length) return [];
+  const out = [];
+  let t = Number(packed.t0) || 0;
+  const pxArr = Array.isArray(packed.px) ? packed.px : null;
+  for (let i = 0; i < packed.si.length; i++) {
+    if (i > 0) t += Number(packed.dt[i - 1]) || 0;
+    const ao = Number(packed.ao[i]) || 1;
+    const action = (ao >> 4) === 1 ? "SELL" : "BUY";
+    const outcome = CODE_TO_OUTCOME[ao & 0x0f] || "open_at_horizon";
+    const pRaw = packed.p[i];
+    const px = pxArr ? pxArr[i] : null;
+    out.push({
+      symbol: symbols[Number(packed.si[i]) || 0] || "—",
+      exit_time: t,
+      action,
+      outcome,
+      r_multiple: (Number(packed.r[i]) || 0) / 100,
+      pnl_usd: pRaw == null ? null : Number(pRaw) / 100,
+      confidence: Number(packed.c[i]) >= 0 ? Number(packed.c[i]) : null,
+      day: String((packed.dy || [])[i] || ""),
+      entry: px ? px[0] : null,
+      sl: px ? px[1] : null,
+      tp: px ? px[2] : null,
+      exit_price: px ? px[3] : null,
+      lot: px ? px[4] : null,
+      rr: px ? px[5] : null,
+      risk_usd: px ? px[6] : null,
+    });
+  }
+  return out;
+}
+function expandStructSeries(packed) {
+  if (!packed || !Array.isArray(packed.dt)) return [];
+  let t = Number(packed.t0) || 0;
+  let b = Number(packed.b0) || 0;
+  let s = Number(packed.s0) || 0;
+  const out = [{ t, b, s }];
+  for (let i = 0; i < packed.dt.length; i++) {
+    t += Number(packed.dt[i]) || 0;
+    b += Number(packed.db[i]) || 0;
+    s += Number(packed.ds[i]) || 0;
+    out.push({ t, b, s });
+  }
+  return out;
+}
+function expandCalendarBuckets(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr.map((row) => ({
+    date: String(row[0] || ""),
+    pnl: (Number(row[1]) || 0) / 100,
+    tp: Number(row[2]) || 0,
+    sl: Number(row[3]) || 0,
+    be: Number(row[4]) || 0,
+    other: Number(row[5]) || 0,
+    r: (Number(row[6]) || 0) / 100,
+  }));
+}
+function normalizePayload(raw) {
+  if (!raw || typeof raw !== "object") throw new Error("Nieprawidłowy format danych podsumowania.");
+  const symbols = Array.isArray(raw.sym) ? raw.sym.map(String) : [];
+  const perSymbol = (Array.isArray(raw.ps) ? raw.ps : []).map((r) => ({
+    symbol: r[0], runs: r[1], buy: r[2], sell: r[3], wait: r[4],
+    trades: r[5], tp: r[6], sl: r[7], be: r[8], trail: r[9], prot: r[10],
+    cancelled: r[11], winrate_pct: r[12], total_r: r[13], pnl_usd: r[14],
+    max_dd_pct: r[15], max_daily_dd_pct: r[16], avg_conf: r[17],
+  }));
+  return {
+    v: raw.v || 1,
+    batchId: raw.id,
+    isStructures: Number(raw.t) === 1,
+    label: String(raw.lbl || `Backtest #${raw.id || "?"}`),
+    strategyName: String(raw.sn || "Strategia"),
+    templateName: String(raw.tn || ""),
+    modelShort: String(raw.mdl || "—"),
+    currency: String(raw.cur || "$"),
+    tz: String(raw.tz || "auto"),
+    serverOffsetSec: Number(raw.so) || 0,
+    endTs: Number(raw.ts) || 0,
+    fromEpoch: Number(raw.fr) || 0,
+    toEpoch: Number(raw.to) || 0,
+    initial: Number(raw.in) || 10000,
+    riskPct: Number(raw.rp) || 0.5,
+    version: String(raw.ver || ""),
+    symbols,
+    stats: raw.st || {},
+    simSummary: raw.sm || {},
+    perSymbol,
+    coverage: raw.cov || null,
+    measurement: raw.ms || null,
+    conversionText: String(raw.cv || ""),
+    eqMeta: raw.eqm || null,
+    m1Series: expandM1Series(raw.m1),
+    trades: expandTrades(raw.tr, symbols),
+    calBuckets: expandCalendarBuckets(raw.cal),
+    closedCurve: expandSimpleCurve(raw.cl),
+    closedDdCurve: expandSimpleCurve(raw.cldd),
+    closedDailyCurve: expandSimpleCurve(raw.cldy),
+    structSeries: expandStructSeries(raw.sts),
+    tier: Number(raw.tier) || 0,
+  };
+}
+async function decodeHash(hashStr) {
+  const frag = String(hashStr || "").trim();
+  if (!frag || !frag.startsWith("#bt1.")) return null;
+  const bytes = b64uToBytes(frag.slice(5));
+  const inflated = await inflateZlibBytes(bytes);
+  const text = new TextDecoder("utf-8").decode(inflated);
+  return normalizePayload(JSON.parse(text));
+}
+
+/* ---------- Symulacja konta (1:1 z app.js simulateBtAccount) ---------- */
+function simulateAccount(trades, initial, riskPct) {
+  const initBal = Number(initial) > 0 ? Number(initial) : 10000;
+  let bal = initBal;
+  let maxDdPct = 0, maxDailyDdPct = 0;
+  let dayKey = null, dayStart = initBal, peak = initBal;
+  const eqPts = [], ddPts = [], dailyPts = [], peakPts = [], pnlPts = [], events = [];
+  const closed = trades
+    .filter((b) => CLOSED_OUTCOMES.has(b.outcome))
+    .slice()
+    .sort((a, b) => (Number(a.exit_time) || 0) - (Number(b.exit_time) || 0));
+  for (const b of closed) {
+    const epoch = Number(b.exit_time) || 0;
+    const day = Math.floor((epoch - 3600) / 86400);
+    if (day !== dayKey) { dayKey = day; dayStart = bal; }
+    const prevBal = bal;
+    if (b.pnl_usd != null && Number.isFinite(Number(b.pnl_usd))) {
+      bal = Math.round((bal + Number(b.pnl_usd)) * 100) / 100;
+    } else {
+      bal = Math.round((bal + (Number(b.r_multiple) || 0) * bal * (riskPct / 100)) * 100) / 100;
+    }
+    const ddPct = initBal > 0 ? ((bal - initBal) / initBal) * 100 : 0;
+    const dailyPct = initBal > 0 ? ((bal - dayStart) / initBal) * 100 : 0;
+    maxDdPct = Math.min(maxDdPct, ddPct);
+    maxDailyDdPct = Math.min(maxDailyDdPct, dailyPct);
+    peak = Math.max(peak, bal);
+    const pkDd = peak > 0 ? ((bal - peak) / peak) * 100 : 0;
+    eqPts.push({ t: epoch, v: bal });
+    ddPts.push({ t: epoch, v: Math.min(0, Math.round(ddPct * 100) / 100) });
+    dailyPts.push({ t: epoch, v: Math.min(0, Math.round(dailyPct * 100) / 100) });
+    peakPts.push({ t: epoch, v: Math.round(pkDd * 100) / 100 });
+    pnlPts.push({ t: epoch, v: Math.round((bal - prevBal) * 100) / 100 });
+    events.push({
+      t: epoch, symbol: b.symbol || "—", outcome: b.outcome, balance: bal,
+      pnl: Math.round((bal - prevBal) * 100) / 100,
+      total: Math.min(0, Math.round(ddPct * 100) / 100),
+      daily: Math.min(0, Math.round(dailyPct * 100) / 100),
+      peak: Math.round(pkDd * 100) / 100,
+    });
+  }
+  return {
+    initial: Math.round(initBal * 100) / 100,
+    final: Math.round(bal * 100) / 100,
+    profit: Math.round((bal - initBal) * 100) / 100,
+    profitPct: initBal > 0 ? Math.round(((bal - initBal) / initBal) * 10000) / 100 : 0,
+    maxDdPct: Math.round(maxDdPct * 100) / 100,
+    maxDailyDdPct: Math.round(maxDailyDdPct * 100) / 100,
+    eqPts, ddPts, dailyPts, peakPts, pnlPts, events,
+  };
+}
+
+/* ---------- Interaktywny silnik wykresów SVG (1:1 z app.js) ---------- */
+let _chartSeq = 0;
+let _ctxTimeFmt = (ep) => fmtDateTime(ep, 0, "auto");
+
+function niceTicks(rawMin, rawMax, count = 5) {
+  let lo = Number.isFinite(rawMin) ? rawMin : 0;
+  let hi = Number.isFinite(rawMax) ? rawMax : 1;
+  const span = hi - lo;
+  if (span < 1e-9) {
+    const pad = Math.max(1, Math.abs(lo) * 0.05);
+    lo -= pad; hi += pad;
+  } else {
+    const pad = span * 0.08;
+    lo -= pad; hi += pad;
+  }
+  const target = Math.max(2, count - 1);
+  const rough = (hi - lo) / target;
+  const pow = Math.pow(10, Math.floor(Math.log10(rough)));
+  const frac = rough / pow;
+  const niceFrac = frac <= 1 ? 1 : frac <= 2 ? 2 : frac <= 2.5 ? 2.5 : frac <= 5 ? 5 : 10;
+  const step = niceFrac * pow;
+  const yMin = Math.floor(lo / step) * step;
+  const yMax = Math.ceil(hi / step) * step;
+  const ticks = [];
+  for (let i = 0; i <= 12; i++) {
+    const v = Number((yMin + i * step).toFixed(8));
+    ticks.push(v);
+    if (v >= yMax - step * 1e-6) break;
+  }
+  return { yMin: ticks[0], yMax: ticks[ticks.length - 1], step, ticks };
+}
+function fmtAxisVal(v, unit = "") {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return "—";
+  const u = String(unit || "").trim();
+  const abs = Math.abs(n);
+  const sign = n < 0 ? "-" : "";
+  if (u === "%") return `${sign}${abs >= 10 ? abs.toFixed(1) : abs.toFixed(2)}%`;
+  if (u === "szt.") return `${Math.round(n)}`;
+  if (abs >= 1e6) return `${sign}${(abs / 1e6).toFixed(abs >= 1e7 ? 1 : 2)}M${u ? " " + u : ""}`;
+  if (abs >= 100) return `${sign}${Math.round(abs).toLocaleString("pl-PL")}${u ? " " + u : ""}`;
+  return `${sign}${abs.toFixed(1)}${u ? " " + u : ""}`;
+}
+function fmtReadoutVal(v, unit = "", signed = false) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return "—";
+  const u = String(unit || "");
+  const isCnt = u.trim() === "szt.";
+  const dec = isCnt ? 0 : 2;
+  const sign = signed && n > 0 ? "+" : (n < 0 ? "-" : "");
+  return `${sign}${Math.abs(n).toLocaleString("pl-PL", { minimumFractionDigits: dec, maximumFractionDigits: dec })}${u}`;
+}
+function fmtAxisTime(epoch, spanSec) {
+  const full = _ctxTimeFmt(epoch);
+  const m = String(full).match(/(\d{2})[./-](\d{2})[./-](\d{4})[,\sT]+(\d{2}:\d{2})/);
+  if (m) return spanSec > 4 * 86400 ? `${m[1]}.${m[2]}` : `${m[1]}.${m[2]} ${m[4]}`;
+  return String(full).slice(0, 12);
+}
+function evMeta(ev) {
+  if (ev === "dd_guard") return { label: "DD-GUARD", color: "#f59e0b" };
+  if (ev === "margin_stop_out") return { label: "MARGIN SO", color: "#ef4444" };
+  if (ev === "close") return { label: "Zamknięcie", color: "#38bdf8" };
+  return null;
+}
+function btLineSvg(points, opts = {}) {
+  if (!points || points.length < 2) return "";
+  const unit = opts.unit != null ? String(opts.unit) : "";
+  const uTrim = unit.trim();
+  const W = Number(opts.width) || 640;
+  const H = Number(opts.height) || 235;
+  const L = Number(opts.padLeft) || (uTrim === "%" ? 56 : (uTrim === "szt." ? 44 : 78));
+  const R = 20, T = 18, B = 28;
+  const plotW = W - L - R, plotH = H - T - B;
+  const color = opts.color || "#34d399";
+  const step = opts.step !== false;
+  const sec = opts.secondary && Array.isArray(opts.secondary.points) && opts.secondary.points.length >= 2 ? opts.secondary : null;
+  const secPts = sec ? sec.points : [];
+  const refLines = (Array.isArray(opts.refLines) ? opts.refLines : []).filter((r) => r && Number.isFinite(Number(r.value)));
+  const xs = [...points.map((p) => Number(p.t)), ...secPts.map((p) => Number(p.t))];
+  const ys = [...points.map((p) => Number(p.v)), ...secPts.map((p) => Number(p.v)), ...refLines.map((r) => Number(r.value))].filter(Number.isFinite);
+  if (!ys.length) return "";
+  const rawMin = opts.zeroBase === false ? Math.min(...ys) : Math.min(0, ...ys);
+  const rawMax = opts.zeroBase === false ? Math.max(...ys) : Math.max(0, ...ys);
+  const scale = niceTicks(rawMin, rawMax, 5);
+  const yMin = scale.yMin, yMax = scale.yMax;
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), spanSec = Math.max(0, x1 - x0);
+  const X = (t) => (x1 === x0 ? L + plotW / 2 : L + ((Number(t) - x0) / (x1 - x0)) * plotW);
+  const Y = (v) => T + ((yMax - Number(v)) / (yMax - yMin || 1)) * plotH;
+  const buildPath = (pts) => pts.map((p, i) => {
+    const px = X(p.t).toFixed(1), py = Y(p.v).toFixed(1);
+    return i ? (step ? `H${px} V${py}` : `L${px},${py}`) : `M${px},${py}`;
+  }).join(" ");
+  const path = buildPath(points);
+  const secLine = sec ? `<path d="${buildPath(secPts)}" fill="none" stroke="${esc(sec.color || "#94a3b8")}" stroke-width="1.6" stroke-dasharray="${esc(sec.dashed || "5 4")}" opacity="0.88"/>` : "";
+  const gridY = scale.ticks.map((v) => {
+    const y = Y(v).toFixed(1);
+    return `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.07)" stroke-dasharray="3 3"/>`
+      + `<text x="${L - 8}" y="${(Number(y) + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="#8b98a9">${esc(fmtAxisVal(v, unit))}</text>`;
+  }).join("");
+  const xCount = Math.min(6, Math.max(2, Math.floor(plotW / 120) + 1));
+  const gridX = spanSec > 0 ? Array.from({ length: xCount }, (_, i) => {
+    const f = xCount === 1 ? 0 : i / (xCount - 1);
+    const t = x0 + f * spanSec;
+    const x = X(t).toFixed(1);
+    const anchor = i === 0 ? "start" : (i === xCount - 1 ? "end" : "middle");
+    const ln = i > 0 && i < xCount - 1 ? `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}" stroke="rgba(255,255,255,.04)" stroke-dasharray="2 4"/>` : "";
+    return `${ln}<text x="${x}" y="${H - 8}" text-anchor="${anchor}" font-size="10" fill="#8b98a9">${esc(fmtAxisTime(t, spanSec))}</text>`;
+  }).join("") : `<text x="${L}" y="${H - 8}" font-size="10" fill="#8b98a9">${esc(fmtAxisTime(x0, 0))}</text>`;
+  const refSvg = refLines.map((rl) => {
+    const v = Number(rl.value);
+    if (v < yMin || v > yMax) return "";
+    const y = Y(v).toFixed(1);
+    const lbl = rl.label ? `<text x="${L + 6}" y="${Math.max(T + 10, Number(y) - 4).toFixed(1)}" font-size="9.5" fill="${esc(rl.color || "#94a3b8")}">${esc(rl.label)}</text>` : "";
+    return `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${esc(rl.color || "rgba(148,163,184,.5)")}" stroke-dasharray="${esc(rl.dashed || "4 4")}" stroke-width="1"/>${lbl}`;
+  }).join("");
+  const baseVal = Math.max(yMin, Math.min(0, yMax));
+  const baseY = Y(baseVal).toFixed(1);
+  const gradId = `btg_${++_chartSeq}`, clipId = `btc_${_chartSeq}`;
+  const area = opts.fillRgba ? `<path d="${path} L${X(points[points.length - 1].t).toFixed(1)},${baseY} L${X(points[0].t).toFixed(1)},${baseY} Z" fill="url(#${gradId})"/>` : "";
+  const defs = `<defs>${opts.fillRgba ? `<linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${esc(color)}" stop-opacity="0.26"/><stop offset="100%" stop-color="${esc(color)}" stop-opacity="0.01"/></linearGradient>` : ""}<clipPath id="${clipId}"><rect x="${L}" y="${T}" width="${plotW}" height="${plotH}"/></clipPath></defs>`;
+  const evPts = points.filter((p) => p && p.ev && evMeta(p.ev));
+  const stride = Math.max(1, Math.ceil(evPts.length / 60));
+  const evMarkers = evPts.filter((_, i) => i % stride === 0).map((p) => {
+    const m = evMeta(p.ev);
+    return `<circle cx="${X(p.t).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="${p.ev === "close" ? 3 : 4.2}" fill="${m.color}" stroke="#0f172a" stroke-width="1.2"/>`;
+  }).join("");
+  let extremaSvg = "";
+  const vMin = Math.min(...points.map((p) => Number(p.v))), vMax = Math.max(...points.map((p) => Number(p.v)));
+  if (vMax - vMin > 1e-6) {
+    const pkPt = points.reduce((best, p) => (Number(p.v) > Number(best.v) ? p : best), points[0]);
+    const loPt = points.reduce((best, p) => (Number(p.v) < Number(best.v) ? p : best), points[0]);
+    const mark = (pt, fill, lbl, above) => {
+      const cx = X(pt.t), cy = Y(pt.v);
+      const anchor = cx > W - R - 82 ? "end" : (cx < L + 82 ? "start" : "middle");
+      const dx = anchor === "end" ? -6 : (anchor === "start" ? 6 : 0);
+      const ty = above ? Math.max(T + 10, cy - 8) : Math.min(H - B - 4, cy + 14);
+      return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.4" fill="${fill}" stroke="#0f172a" stroke-width="1.2"/>`
+        + `<text x="${(cx + dx).toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anchor}" font-size="9.5" font-weight="600" fill="${fill}">${esc(lbl)}</text>`;
+    };
+    if (pkPt !== points[0] && pkPt !== points[points.length - 1]) extremaSvg += mark(pkPt, "#4ade80", `Szczyt ${fmtAxisVal(pkPt.v, unit)}`, true);
+    if (loPt !== points[0] && loPt !== points[points.length - 1] && loPt !== pkPt) extremaSvg += mark(loPt, "#f87171", `Min ${fmtAxisVal(loPt.v, unit)}`, false);
+  }
+  const last = points[points.length - 1];
+  const lastX = X(last.t), lastY = Y(last.v);
+  const lastTxt = fmtReadoutVal(last.v, unit, !!opts.signedLast);
+  const pillW = Math.min(156, Math.max(58, lastTxt.length * 6.5 + 14));
+  const pillX = Math.max(L + 4, Math.min(W - R - pillW - 4, lastX - pillW - 6));
+  const pillY = Math.max(T + 1, Math.min(H - B - 19, lastY - 9));
+  const lastLbl = `<circle cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="3.6" fill="${esc(color)}" stroke="#0f172a" stroke-width="1.2"/>`
+    + `<rect x="${pillX.toFixed(1)}" y="${pillY.toFixed(1)}" width="${pillW.toFixed(1)}" height="18" rx="4" fill="rgba(15,23,42,.9)" stroke="${esc(color)}" stroke-width="0.9"/>`
+    + `<text x="${(pillX + pillW - 6).toFixed(1)}" y="${(pillY + 12.5).toFixed(1)}" text-anchor="end" font-size="10" font-weight="700" fill="#f1f5f9">${esc(lastTxt)}</text>`;
+  const overlay = `<rect class="btChartSelection hidden" x="${L}" y="${T}" width="0" height="${plotH}" rx="2"/>
+    <g class="btChartCrosshair hidden" pointer-events="none">
+      <line class="btChartChX" x1="${L}" x2="${L}" y1="${T}" y2="${H - B}"/>
+      <line class="btChartChY" x1="${L}" x2="${W - R}" y1="${T}" y2="${T}"/>
+      <circle class="btChartChDotSec hidden" cx="${L}" cy="${T}" r="3.6" fill="${esc(sec ? (sec.color || "#94a3b8") : "#94a3b8")}" stroke="#0f172a" stroke-width="1.2"/>
+      <circle class="btChartChDot" cx="${L}" cy="${T}" r="4.6" fill="${esc(color)}" stroke="#0f172a" stroke-width="1.6"/>
+    </g>
+    <rect class="btChartHit" x="${L}" y="${T}" width="${plotW}" height="${plotH}" fill="transparent" style="cursor:crosshair;"/>`;
+  const attrs = `data-x0="${x0}" data-x1="${x1}" data-ymin="${yMin}" data-ymax="${yMax}" data-l="${L}" data-r="${R}" data-t="${T}" data-b="${B}" data-w="${W}" data-h="${H}"`;
+  return `<svg class="btChartSvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" ${attrs} xmlns="http://www.w3.org/2000/svg">${defs}${gridY}${gridX}${refSvg}<g clip-path="url(#${clipId})">${area}${secLine}<path d="${path}" fill="none" stroke="${esc(color)}" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>${evMarkers}</g>${extremaSvg}${lastLbl}${overlay}</svg>`;
+}
+function nearestPt(pts, targetT) {
+  if (!pts || !pts.length) return null;
+  let lo = 0, hi = pts.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (Number(pts[mid].t) < targetT) lo = mid + 1;
+    else hi = mid;
+  }
+  if (lo > 0 && Math.abs(Number(pts[lo - 1].t) - targetT) <= Math.abs(Number(pts[lo].t) - targetT)) return pts[lo - 1];
+  return pts[lo];
+}
+function sliceRange(pts, t0, t1) {
+  if (!Array.isArray(pts) || pts.length < 2) return pts || [];
+  let first = -1, last = -1;
+  for (let i = 0; i < pts.length; i++) {
+    const t = Number(pts[i].t);
+    if (t >= t0 && first === -1) first = i;
+    if (t <= t1) last = i;
+  }
+  if (first === -1 || last === -1 || last < first) return [];
+  const out = pts.slice(Math.max(0, first - 1), Math.min(pts.length - 1, last + 1) + 1);
+  return out.length >= 2 ? out : [];
+}
+function defaultReadoutHtml(cfg, pts) {
+  if (!pts || pts.length < 2) return `<span class="dim">Brak danych do wyświetlenia</span>`;
+  const first = pts[0], last = pts[pts.length - 1];
+  let minP = first, maxP = first;
+  for (const p of pts) {
+    if (Number(p.v) < Number(minP.v)) minP = p;
+    if (Number(p.v) > Number(maxP.v)) maxP = p;
+  }
+  return `<span class="btCrItem">Start <b>${esc(fmtReadoutVal(first.v, cfg.unit))}</b></span>`
+    + `<span class="btCrItem">Koniec <b>${esc(fmtReadoutVal(last.v, cfg.unit))}</b></span>`
+    + `<span class="btCrItem pos">Szczyt <b>${esc(fmtReadoutVal(maxP.v, cfg.unit))}</b></span>`
+    + `<span class="btCrItem neg">Min <b>${esc(fmtReadoutVal(minP.v, cfg.unit))}</b></span>`
+    + `<span class="btCrHint">Najedź po szczegóły · przeciągnij, aby przybliżyć</span>`;
+}
+function hoverReadoutHtml(cfg, pt, secPt) {
+  const mu = cfg.moneyUnit || " $";
+  const parts = [
+    `<span class="btCrTime">${esc(_ctxTimeFmt(pt.t))}</span>`,
+    `<span class="btCrItem">${esc(cfg.primaryLabel || "Wartość")} <b style="color:${esc(cfg.color || "#34d399")}">${esc(fmtReadoutVal(pt.v, cfg.unit, !!cfg.signedValues))}</b></span>`,
+  ];
+  if (secPt && cfg.secondary) parts.push(`<span class="btCrItem">${esc(cfg.secondary.label || "Saldo")} <b>${esc(fmtReadoutVal(secPt.v, cfg.secondary.unit || mu))}</b></span>`);
+  else if (pt.b != null) parts.push(`<span class="btCrItem">Saldo <b>${esc(fmtReadoutVal(pt.b, mu))}</b></span>`);
+  if (!cfg.isMargin && pt.m != null && Number(pt.m) > 0) parts.push(`<span class="btCrItem">Margin <b>${esc(fmtReadoutVal(pt.m, mu))}</b></span>`);
+  if (!cfg.isOpenCount && pt.op != null) parts.push(`<span class="btCrItem">Poz./Pend. <b>${Number(pt.op)}/${Number(pt.pd || 0)}</b></span>`);
+  const ev = pt.ev ? evMeta(pt.ev) : null;
+  if (ev) parts.push(`<span class="btCrEv" style="color:${ev.color}">${esc(ev.label)}</span>`);
+  return parts.join("");
+}
+function tooltipHtml(cfg, pt, secPt) {
+  const mu = cfg.moneyUnit || " $";
+  const rows = [`<div class="btTtRow"><span>${esc(cfg.primaryLabel || "Wartość")}</span><b style="color:${esc(cfg.color || "#34d399")}">${esc(fmtReadoutVal(pt.v, cfg.unit, !!cfg.signedValues))}</b></div>`];
+  if (cfg.baseline != null && Number.isFinite(Number(cfg.baseline)) && !["%", "szt.", ""].includes(String(cfg.unit || "").trim())) {
+    const diff = Number(pt.v) - Number(cfg.baseline);
+    const pct = Number(cfg.baseline) ? (diff / Number(cfg.baseline)) * 100 : 0;
+    rows.push(`<div class="btTtRow"><span>Zmiana</span><b class="${diff >= 0 ? "pos" : "neg"}">${esc(fmtReadoutVal(diff, cfg.unit, true))} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)</b></div>`);
+  }
+  if (secPt && cfg.secondary) rows.push(`<div class="btTtRow"><span>${esc(cfg.secondary.label || "Saldo")}</span><b>${esc(fmtReadoutVal(secPt.v, cfg.secondary.unit || mu))}</b></div>`);
+  else if (pt.b != null) rows.push(`<div class="btTtRow"><span>Saldo</span><b>${esc(fmtReadoutVal(pt.b, mu))}</b></div>`);
+  if (cfg.isEquity && pt.b != null) {
+    const fl = Number(pt.v) - Number(pt.b);
+    rows.push(`<div class="btTtRow"><span>Floating P&amp;L</span><b class="${fl >= 0 ? "pos" : "neg"}">${esc(fmtReadoutVal(fl, mu, true))}</b></div>`);
+  }
+  if (!cfg.isMargin && pt.m != null && Number(pt.m) > 0) rows.push(`<div class="btTtRow"><span>Zajęty margin</span><b>${esc(fmtReadoutVal(pt.m, mu))}</b></div>`);
+  if (!cfg.isOpenCount && pt.op != null) rows.push(`<div class="btTtRow"><span>Otwarte / Pending</span><b>${Number(pt.op)} / ${Number(pt.pd || 0)}</b></div>`);
+  const ev = pt.ev ? evMeta(pt.ev) : null;
+  return `<div class="btTtTime">${esc(_ctxTimeFmt(pt.t))}</div>${rows.join("")}${ev ? `<div class="btTtEv" style="border-color:${ev.color};color:${ev.color}">${esc(ev.label)}</div>` : ""}`;
+}
+function chartCardHtml(cfg, reg) {
+  const id = `c_${++_chartSeq}`;
+  const hasPts = Array.isArray(cfg.points) && cfg.points.length >= 2;
+  reg.set(id, { ...cfg, id });
+  const legend = [];
+  if (cfg.primaryLabel) legend.push(`<span class="btChartLegendItem"><i style="background:${esc(cfg.color || "#34d399")}"></i>${esc(cfg.primaryLabel)}</span>`);
+  if (cfg.secondary && Array.isArray(cfg.secondary.points) && cfg.secondary.points.length >= 2) {
+    legend.push(`<button type="button" class="btChartLegendToggle" data-legend-sec><i style="background:${esc(cfg.secondary.color || "#94a3b8")}"></i>${esc(cfg.secondary.label || "Saldo")}</button>`);
+  }
+  const svg = hasPts ? btLineSvg(cfg.points, {
+    color: cfg.color, fillRgba: cfg.fillRgba, unit: cfg.unit, step: cfg.step !== false,
+    zeroBase: cfg.zeroBase, width: cfg.width || (cfg.hero ? 1120 : 640), height: cfg.height || (cfg.hero ? 280 : 230),
+    secondary: cfg.secondary, refLines: cfg.refLines, signedLast: cfg.signedValues,
+  }) : `<div class="btChartEmpty">Brak wystarczających danych do narysowania wykresu.</div>`;
+  return `<section class="btChartCard" data-chart-id="${id}">
+    <div class="btChartCardHead">
+      <div class="btChartHeadLeft"><span class="btChartCardTitle">${esc(cfg.title || "")}</span>${legend.length ? `<div class="btChartLegend">${legend.join("")}</div>` : ""}</div>
+      <div class="btChartHeadRight">
+        ${cfg.badge ? `<span class="btChartCardBadge ${esc(cfg.badgeTone || "")}">${esc(cfg.badge)}</span>` : ""}
+        ${hasPts ? `<div class="btChartTools"><button type="button" class="btn mini ghost hidden" data-reset>Resetuj zoom</button>${cfg.hideExpand ? "" : `<button type="button" class="btn mini ghost" data-expand>⤢ Powiększ</button>`}</div>` : ""}
+      </div>
+    </div>
+    <div class="btChartReadout" data-readout>${hasPts ? defaultReadoutHtml(cfg, cfg.points) : ""}</div>
+    <div class="btChartStage" data-stage>${svg}<div class="btChartTooltip hidden" data-tooltip></div></div>
+  </section>`;
+}
+function bindCharts(root, reg) {
+  const groups = new Map();
+  const clearInst = (inst) => {
+    const ch = inst.stage.querySelector(".btChartCrosshair");
+    if (ch) ch.classList.add("hidden");
+    inst.tooltip.classList.add("hidden");
+    if (inst.readout) inst.readout.innerHTML = defaultReadoutHtml(inst.cfg, inst.viewPts);
+  };
+  const applyHover = (inst, targetT, showTt, cxClient, cyClient) => {
+    const svg = inst.stage.querySelector("svg.btChartSvg");
+    if (!svg || !inst.viewPts.length) return;
+    const pt = nearestPt(inst.viewPts, targetT);
+    if (!pt) return;
+    const secPt = inst.showSec && inst.viewSecPts.length ? nearestPt(inst.viewSecPts, Number(pt.t)) : null;
+    const x0 = +svg.dataset.x0, x1 = +svg.dataset.x1, yMin = +svg.dataset.ymin, yMax = +svg.dataset.ymax;
+    const L = +svg.dataset.l, R = +svg.dataset.r, T = +svg.dataset.t, B = +svg.dataset.b, W = +svg.dataset.w, H = +svg.dataset.h;
+    const cx = x1 === x0 ? L + (W - L - R) / 2 : L + ((Number(pt.t) - x0) / (x1 - x0)) * (W - L - R);
+    const cy = T + ((yMax - Number(pt.v)) / (yMax - yMin || 1)) * (H - T - B);
+    const ch = svg.querySelector(".btChartCrosshair");
+    if (ch) {
+      ch.classList.remove("hidden");
+      const lx = ch.querySelector(".btChartChX"), ly = ch.querySelector(".btChartChY");
+      const d = ch.querySelector(".btChartChDot"), ds = ch.querySelector(".btChartChDotSec");
+      if (lx) { lx.setAttribute("x1", cx.toFixed(1)); lx.setAttribute("x2", cx.toFixed(1)); }
+      if (ly) { ly.setAttribute("y1", cy.toFixed(1)); ly.setAttribute("y2", cy.toFixed(1)); }
+      if (d) { d.setAttribute("cx", cx.toFixed(1)); d.setAttribute("cy", cy.toFixed(1)); }
+      if (ds) {
+        if (secPt) {
+          const sy = T + ((yMax - Number(secPt.v)) / (yMax - yMin || 1)) * (H - T - B);
+          ds.setAttribute("cx", cx.toFixed(1)); ds.setAttribute("cy", sy.toFixed(1)); ds.classList.remove("hidden");
+        } else ds.classList.add("hidden");
+      }
+    }
+    if (inst.readout) inst.readout.innerHTML = hoverReadoutHtml(inst.cfg, pt, secPt);
+    if (showTt && inst.tooltip) {
+      inst.tooltip.innerHTML = tooltipHtml(inst.cfg, pt, secPt);
+      inst.tooltip.classList.remove("hidden");
+      const rect = inst.stage.getBoundingClientRect();
+      const rx = cxClient != null ? cxClient - rect.left : (cx / W) * rect.width;
+      const ry = cyClient != null ? cyClient - rect.top : (cy / H) * rect.height;
+      const tw = inst.tooltip.offsetWidth || 190, th = inst.tooltip.offsetHeight || 96;
+      inst.tooltip.style.left = `${rx + 16 + tw > rect.width ? Math.max(8, rx - tw - 14) : Math.max(8, rx + 14)}px`;
+      inst.tooltip.style.top = `${Math.max(8, Math.min(rect.height - th - 8, ry - th / 2))}px`;
+    } else if (inst.tooltip) inst.tooltip.classList.add("hidden");
+  };
+
+  root.querySelectorAll("[data-chart-id]").forEach((el) => {
+    const cfg = reg.get(el.dataset.chartId);
+    if (!cfg || !Array.isArray(cfg.points) || cfg.points.length < 2) return;
+    const stage = el.querySelector("[data-stage]"), readout = el.querySelector("[data-readout]");
+    const tooltip = el.querySelector("[data-tooltip]"), resetBtn = el.querySelector("[data-reset]");
+    const expandBtn = el.querySelector("[data-expand]"), secToggle = el.querySelector("[data-legend-sec]");
+    const inst = { el, cfg, stage, readout, tooltip, resetBtn, viewPts: cfg.points, viewSecPts: cfg.secondary?.points || [], showSec: true, zoomed: false, dragging: false, dragStartX: 0, dragStartT: 0 };
+    if (cfg.syncGroup) {
+      if (!groups.has(cfg.syncGroup)) groups.set(cfg.syncGroup, []);
+      groups.get(cfg.syncGroup).push(inst);
+    }
+    const rerender = () => {
+      const old = stage.querySelector("svg.btChartSvg");
+      const html = btLineSvg(inst.viewPts, {
+        color: cfg.color, fillRgba: cfg.fillRgba, unit: cfg.unit, step: cfg.step !== false,
+        zeroBase: cfg.zeroBase, width: cfg.width || (cfg.hero ? 1120 : 640), height: cfg.height || (cfg.hero ? 280 : 230),
+        secondary: inst.showSec && cfg.secondary && inst.viewSecPts.length >= 2 ? { ...cfg.secondary, points: inst.viewSecPts } : null,
+        refLines: cfg.refLines, signedLast: cfg.signedValues,
+      });
+      if (old) old.outerHTML = html; else stage.insertAdjacentHTML("afterbegin", html);
+      if (resetBtn) resetBtn.classList.toggle("hidden", !inst.zoomed);
+      if (readout) readout.innerHTML = defaultReadoutHtml(cfg, inst.viewPts);
+      attach();
+    };
+    const resetZoom = () => { if (!inst.zoomed) return; inst.zoomed = false; inst.viewPts = cfg.points; inst.viewSecPts = cfg.secondary?.points || []; rerender(); };
+    const toSvg = (svg, clientX, clientY = 0) => {
+      const rect = svg.getBoundingClientRect();
+      const W = +svg.dataset.w || rect.width, L = +svg.dataset.l || 0, R = +svg.dataset.r || 0;
+      let sx = rect.width > 0 ? ((clientX - rect.left) / rect.width) * W : L;
+      const cx = Math.max(L, Math.min(W - R, sx));
+      const x0 = +svg.dataset.x0, x1 = +svg.dataset.x1;
+      return { sx: cx, t: x0 + (W - L - R > 0 ? (cx - L) / (W - L - R) : 0) * (x1 - x0) };
+    };
+    const attach = () => {
+      const svg = stage.querySelector("svg.btChartSvg"), hit = svg?.querySelector(".btChartHit");
+      if (!svg || !hit) return;
+      const onMove = (cx, cy) => {
+        const p = toSvg(svg, cx, cy);
+        if (inst.dragging) {
+          const sel = svg.querySelector(".btChartSelection");
+          if (sel) {
+            const w = Math.abs(p.sx - inst.dragStartX);
+            sel.setAttribute("x", Math.min(inst.dragStartX, p.sx).toFixed(1));
+            sel.setAttribute("width", w.toFixed(1));
+            sel.classList.toggle("hidden", w < 4);
+          }
+          tooltip.classList.add("hidden");
+          return;
+        }
+        applyHover(inst, p.t, true, cx, cy);
+        if (cfg.syncGroup && groups.has(cfg.syncGroup)) {
+          groups.get(cfg.syncGroup).forEach((peer) => { if (peer !== inst) applyHover(peer, p.t, false); });
+        }
+      };
+      hit.addEventListener("mousemove", (e) => onMove(e.clientX, e.clientY));
+      hit.addEventListener("touchmove", (e) => { if (e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+      hit.addEventListener("mouseleave", () => {
+        if (inst.dragging) return;
+        clearInst(inst);
+        if (cfg.syncGroup && groups.has(cfg.syncGroup)) groups.get(cfg.syncGroup).forEach((peer) => { if (peer !== inst) clearInst(peer); });
+      });
+      hit.addEventListener("dblclick", resetZoom);
+      hit.addEventListener("mousedown", (e) => {
+        if (e.button !== 0) return;
+        const p = toSvg(svg, e.clientX);
+        inst.dragging = true; inst.dragStartX = p.sx; inst.dragStartT = p.t;
+        e.preventDefault();
+        const onMv = (ev) => onMove(ev.clientX, ev.clientY);
+        const onUp = (ev) => {
+          document.removeEventListener("mousemove", onMv);
+          document.removeEventListener("mouseup", onUp);
+          inst.dragging = false;
+          const endP = toSvg(svg, ev.clientX);
+          const sel = svg.querySelector(".btChartSelection");
+          if (sel) sel.classList.add("hidden");
+          if (Math.abs(endP.sx - inst.dragStartX) >= 12) {
+            const tA = Math.min(inst.dragStartT, endP.t), tB = Math.max(inst.dragStartT, endP.t);
+            const next = sliceRange(cfg.points, tA, tB);
+            if (next.length >= 2) {
+              inst.zoomed = true; inst.viewPts = next;
+              inst.viewSecPts = cfg.secondary?.points ? sliceRange(cfg.secondary.points, tA, tB) : [];
+              rerender();
+            }
+          }
+        };
+        document.addEventListener("mousemove", onMv);
+        document.addEventListener("mouseup", onUp);
+      });
+    };
+    if (resetBtn) resetBtn.onclick = resetZoom;
+    if (secToggle) secToggle.onclick = () => { inst.showSec = !inst.showSec; secToggle.classList.toggle("isOff", !inst.showSec); rerender(); };
+    if (expandBtn) expandBtn.onclick = () => openChartModal({ ...cfg, hero: true, hideExpand: true, syncGroup: "", width: 1080, height: 340 }, inst.viewPts);
+    attach();
+  });
+}
+function openChartModal(cfg, pts) {
+  const modalRoot = document.getElementById("modalRoot");
+  const reg = new Map();
+  const first = pts[0], last = pts[pts.length - 1];
+  const minP = pts.reduce((a, b) => (Number(b.v) < Number(a.v) ? b : a), first);
+  const maxP = pts.reduce((a, b) => (Number(b.v) > Number(a.v) ? b : a), first);
+  const diff = Number(last.v) - Number(first.v);
+  modalRoot.innerHTML = `<div class="modalBackdrop" id="chartModalBg"><div class="modalBox">
+    <div class="modalHead"><h3>${esc(cfg.title || "Wykres")}</h3><button type="button" class="btn mini" id="chartModalClose">✕ Zamknij</button></div>
+    ${chartCardHtml(cfg, reg)}
+    <div class="modalStats">
+      <div class="ddCell"><span>Start</span><b>${esc(fmtReadoutVal(first.v, cfg.unit))}</b><small class="dim">${esc(_ctxTimeFmt(first.t))}</small></div>
+      <div class="ddCell"><span>Koniec</span><b>${esc(fmtReadoutVal(last.v, cfg.unit))}</b><small class="dim">${esc(_ctxTimeFmt(last.t))}</small></div>
+      <div class="ddCell"><span>Szczyt</span><b class="pos">${esc(fmtReadoutVal(maxP.v, cfg.unit))}</b><small class="dim">${esc(_ctxTimeFmt(maxP.t))}</small></div>
+      <div class="ddCell"><span>Minimum</span><b class="neg">${esc(fmtReadoutVal(minP.v, cfg.unit))}</b><small class="dim">${esc(_ctxTimeFmt(minP.t))}</small></div>
+      <div class="ddCell"><span>Zmiana w zakresie</span><b class="${diff >= 0 ? "pos" : "neg"}">${esc(fmtReadoutVal(diff, cfg.unit, true))}</b><small class="dim">${pts.length} pkt</small></div>
+    </div>
+  </div></div>`;
+  const close = () => { modalRoot.innerHTML = ""; };
+  document.getElementById("chartModalClose").onclick = close;
+  document.getElementById("chartModalBg").onclick = (e) => { if (e.target.id === "chartModalBg") close(); };
+  bindCharts(modalRoot, reg);
+}
+
+/* ---------- Statystyki zaawansowane ---------- */
+function computeInsights(trades, calBuckets, initial, riskPct) {
+  const tradePnl = (tr) => (tr.pnl_usd != null ? Number(tr.pnl_usd) : (Number(tr.r_multiple) || 0) * initial * (riskPct / 100));
+  const monthMap = new Map();
+  const wdMap = Array.from({ length: 7 }, (_, i) => ({ wd: i, pnl: 0, wins: 0, losses: 0, total: 0 }));
+  let grossWin = 0, grossLoss = 0, winCnt = 0, lossCnt = 0, curW = 0, curL = 0, maxW = 0, maxL = 0;
+
+  if (trades.length) {
+    const closed = trades.filter((t) => CLOSED_OUTCOMES.has(t.outcome)).slice().sort((a, b) => a.exit_time - b.exit_time);
+    for (const tr of closed) {
+      const p = tradePnl(tr);
+      if (p > 0.001) { grossWin += p; winCnt++; curW++; curL = 0; if (curW > maxW) maxW = curW; }
+      else if (p < -0.001) { grossLoss += Math.abs(p); lossCnt++; curL++; curW = 0; if (curL > maxL) maxL = curL; }
+      else { curW = 0; curL = 0; }
+      const dk = tr.day || new Date(tr.exit_time * 1000).toISOString().slice(0, 10);
+      const mk = dk.slice(0, 7);
+      const m = monthMap.get(mk) || { month: mk, pnl: 0, trades: 0 };
+      m.pnl += p; m.trades++; monthMap.set(mk, m);
+      const dt = new Date(`${dk}T12:00:00Z`);
+      const wd = (dt.getUTCDay() + 6) % 7;
+      wdMap[wd].pnl += p; wdMap[wd].total++;
+      if (p > 0.001) wdMap[wd].wins++; else if (p < -0.001) wdMap[wd].losses++;
+    }
+    const totClosed = closed.length;
+    return {
+      monthly: Array.from(monthMap.values()).sort((a, b) => a.month.localeCompare(b.month)).map((m) => ({ ...m, pnl: Math.round(m.pnl * 100) / 100 })),
+      weekdays: wdMap,
+      pf: grossLoss > 0 ? Math.round((grossWin / grossLoss) * 100) / 100 : (grossWin > 0 ? Infinity : null),
+      expectancy: totClosed ? Math.round(((grossWin - grossLoss) / totClosed) * 100) / 100 : null,
+      avgWin: winCnt ? Math.round((grossWin / winCnt) * 100) / 100 : null,
+      avgLoss: lossCnt ? Math.round((grossLoss / lossCnt) * 100) / 100 : null,
+      maxWinStreak: maxW, maxLossStreak: maxL,
+    };
+  }
+  for (const b of calBuckets) {
+    const mk = b.date.slice(0, 7);
+    const m = monthMap.get(mk) || { month: mk, pnl: 0, trades: 0 };
+    m.pnl += b.pnl; m.trades += b.tp + b.sl + b.be + b.other; monthMap.set(mk, m);
+    const dt = new Date(`${b.date}T12:00:00Z`);
+    const wd = (dt.getUTCDay() + 6) % 7;
+    wdMap[wd].pnl += b.pnl; wdMap[wd].total += b.tp + b.sl + b.be + b.other;
+    wdMap[wd].wins += b.tp; wdMap[wd].losses += b.sl;
+  }
+  return {
+    monthly: Array.from(monthMap.values()).sort((a, b) => a.month.localeCompare(b.month)).map((m) => ({ ...m, pnl: Math.round(m.pnl * 100) / 100 })),
+    weekdays: wdMap,
+    pf: null, expectancy: null, avgWin: null, avgLoss: null, maxWinStreak: null, maxLossStreak: null,
+  };
+}
+
+/* ---------- Render główny ---------- */
+let APP_DATA = null;
+const UI_STATE = { scope: "all", tab: "overview", calDay: null, trFilter: "all", trLimit: 80, sortKey: "pnl_usd", sortDir: -1 };
+
+function renderApp() {
+  const root = document.getElementById("app");
+  if (!APP_DATA) return;
+  const D = APP_DATA;
+  const cur = D.currency;
+  const cs = ` ${cur}`;
+  _ctxTimeFmt = (ep) => fmtDateTime(ep, D.serverOffsetSec, D.tz);
+
+  document.title = `${D.label} — GemTrader Statystyki`;
+  document.getElementById("topTitle").textContent = D.label;
+  document.getElementById("topSub").textContent = `${D.strategyName}${D.templateName ? ` · szablon „${D.templateName}”` : ""} · ${D.modelShort}`;
+  const tp = document.getElementById("topTypePill");
+  tp.textContent = D.isStructures ? "Badanie struktur" : "Symulacja tradingu";
+  tp.className = `typePill${D.isStructures ? " struct" : ""}`;
+  const vb = document.getElementById("topVerBadge");
+  if (D.version) { vb.textContent = `v${D.version}`; vb.classList.remove("hidden"); } else vb.classList.add("hidden");
+
+  const isPort = UI_STATE.scope === "all";
+  const hasTradesList = D.trades.length > 0;
+  const scopeTrades = isPort ? D.trades : D.trades.filter((t) => t.symbol === UI_STATE.scope);
+  const symRow = !isPort ? D.perSymbol.find((p) => p.symbol === UI_STATE.scope) : null;
+  const scopedSim = hasTradesList
+    ? simulateAccount(scopeTrades, D.initial, D.riskPct)
+    : {
+        initial: symRow ? D.initial : (D.simSummary.in ?? D.initial),
+        final: symRow ? Math.round((D.initial + symRow.pnl_usd) * 100) / 100 : (D.simSummary.fi ?? D.initial),
+        profit: symRow ? symRow.pnl_usd : (D.simSummary.pr ?? 0),
+        profitPct: symRow && D.initial ? Math.round((symRow.pnl_usd / D.initial) * 10000) / 100 : (D.simSummary.pp ?? 0),
+        maxDdPct: symRow ? symRow.max_dd_pct : (D.simSummary.dd ?? 0),
+        maxDailyDdPct: symRow ? symRow.max_daily_dd_pct : (D.simSummary.ddd ?? 0),
+        eqPts: D.closedCurve.length ? D.closedCurve.slice(1) : [],
+        ddPts: D.closedDdCurve.length ? D.closedDdCurve.slice(1) : [],
+        dailyPts: D.closedDailyCurve.length ? D.closedDailyCurve.slice(1) : [],
+        peakPts: [], pnlPts: [], events: [],
+      };
+  const scopedSt = isPort ? D.stats : {
+    runs: symRow?.runs ?? 0, buy: symRow?.buy ?? 0, sell: symRow?.sell ?? 0, wait: symRow?.wait ?? 0,
+    trades: symRow?.trades ?? 0, tp: symRow?.tp ?? 0, sl: symRow?.sl ?? 0, be: symRow?.be ?? 0,
+    trl: symRow?.trail ?? 0, prt: symRow?.prot ?? 0, can: symRow?.cancelled ?? 0,
+    wr: symRow?.winrate_pct, trr: symRow?.total_r ?? 0, cf: symRow?.avg_conf,
+    ar: symRow && symRow.trades ? Math.round((symRow.total_r / symRow.trades) * 100) / 100 : null,
+  };
+  const useM1 = !D.isStructures && isPort && D.m1Series.length >= 2 && !!D.eqMeta;
+  const scopeTitle = isPort ? (D.symbols.length > 1 ? `Portfel (${D.symbols.length} instrumentów)` : (D.symbols[0] || D.label)) : UI_STATE.scope;
+  const cov = D.coverage;
+  const covTone = cov ? (cov.st === "completed" && !(cov.err > 0) ? "ok" : (cov.st === "failed" ? "err" : "warn")) : "";
+
+  const chartReg = new Map();
+  const startPt = { t: D.fromEpoch, v: scopedSim.initial };
+  const eqMainPts = useM1 ? D.m1Series.map((pt) => ({ t: pt.t, v: pt.w, b: pt.b, m: pt.m, op: pt.op, pd: pt.pd, ev: pt.ev })) : (D.closedCurve.length >= 2 && isPort && !hasTradesList ? D.closedCurve : [startPt, ...scopedSim.eqPts]);
+  const eqBalPts = useM1 ? D.m1Series.map((pt) => ({ t: pt.t, v: pt.b })) : null;
+  const eqDdPts = useM1 ? (() => {
+    let pk = Number(D.eqMeta.in ?? scopedSim.initial);
+    return D.m1Series.map((pt) => {
+      if (pt.w > pk) pk = pt.w;
+      return { t: pt.t, v: pk > 0 ? Math.min(0, Math.round(((pt.w - pk) / pk) * 10000) / 100) : 0, b: pt.b, m: pt.m, op: pt.op, pd: pt.pd, ev: pt.ev };
+    });
+  })() : (D.closedDdCurve.length >= 2 && isPort && !hasTradesList ? D.closedDdCurve : [{ t: D.fromEpoch, v: 0 }, ...scopedSim.ddPts]);
+  const marginPts = useM1 ? D.m1Series.map((pt) => ({ t: pt.t, v: pt.m, b: pt.b, op: pt.op, pd: pt.pd, ev: pt.ev })) : null;
+  const openCntPts = useM1 ? D.m1Series.map((pt) => ({ t: pt.t, v: pt.op, b: pt.b, m: pt.m, pd: pt.pd, ev: pt.ev })) : null;
+
+  /* Hero */
+  const heroTone = D.isStructures ? "struct" : (scopedSim.profit < -0.001 ? "loss" : "");
+  const heroRightHtml = D.isStructures
+    ? `<div class="heroCallout" style="color:var(--violet)">${scopedSt.buy || 0} BUY / ${scopedSt.sell || 0} SELL</div><div class="heroCalloutSub">WAIT: ${scopedSt.wait || 0} · Śr. jakość: ${scopedSt.cf != null ? scopedSt.cf + "%" : "—"}</div>`
+    : `<div class="heroCallout ${scopedSim.profit >= 0 ? "pos" : "neg"}">${scopedSim.profit >= 0 ? "+" : ""}${num(scopedSim.profit)}${cs}</div><div class="heroCalloutSub">${scopedSim.profitPct >= 0 ? "+" : ""}${scopedSim.profitPct}% · ${(scopedSt.trr || 0) >= 0 ? "+" : ""}${scopedSt.trr || 0} R</div>`;
+  const convPills = D.conversionText ? `<div class="convPills">${D.conversionText.split(" · ").filter(Boolean).map((p) => `<span>${esc(p)}</span>`).join("")}</div>` : "";
+  const heroHtml = `<header class="btSumHeroBar ${heroTone}">
+    <div>
+      <div class="btSumHeroTitleRow">
+        <h1>${esc(scopeTitle)}</h1>
+        ${cov ? `<span class="btStatusPill ${covTone}"><i></i>${esc(COV_LABELS[cov.st] || cov.st)}${cov.err ? ` · ${cov.err} błędów` : ""}</span>` : ""}
+      </div>
+      <div class="btSumHeroMeta">
+        <span><b>${esc(D.strategyName)}</b>${D.templateName ? ` · szablon „${esc(D.templateName)}”` : ""}</span>
+        <span>${esc(_ctxTimeFmt(D.fromEpoch))} — ${esc(_ctxTimeFmt(D.toEpoch))}</span>
+        <span>${scopedSt.runs || 0} analiz · strefa: ${esc(D.tz)}</span>
+      </div>
+      ${convPills}
+    </div>
+    <div class="btSumHeroRight">${heroRightHtml}</div>
+  </header>`;
+
+  const covAlert = cov && (cov.st !== "completed" || cov.err > 0 || cov.msg)
+    ? `<div class="btCoverageAlert"><strong>${esc(COV_LABELS[cov.st] || cov.st)}</strong> · zapisane: ${cov.rec} · błędy: ${cov.err} · ponowienia: ${cov.ret}${cov.msg ? ` · ${esc(cov.msg)}` : ""}</div>` : "";
+  const tierNotice = D.tier >= 3
+    ? `<div class="tierNotice">ℹ️ Tryb skompresowany (poziom ${D.tier}) — aby zmieścić cały backtest w linku Discorda, lista pojedynczych transakcji została zagregowana do dni kalendarzowych (statystyki, wykresy i Journal kalendarzowy są zachowane).</div>`
+    : (D.tier === 2 ? `<div class="tierNotice">ℹ️ Seria M1 została inteligentnie spróbkowana (z zachowaniem globalnych ekstremów i zdarzeń ryzyka), aby link mieścił się w limicie.</div>` : "");
+
+  /* 6 KPI */
+  const kpis = D.isStructures ? [
+    ["Analizy", scopedSt.runs || 0, "", `${isPort ? D.symbols.length : 1} instr.`],
+    ["Setupy BUY", scopedSt.buy || 0, "pos", "kierunek długi"],
+    ["Setupy SELL", scopedSt.sell || 0, "neg", "kierunek krótki"],
+    ["WAIT / HOLD", `${scopedSt.wait || 0} / ${scopedSt.hold || 0}`, "", `${scopedSt.runs ? Math.round(((scopedSt.wait || 0) / scopedSt.runs) * 100) : 0}% analiz`],
+    ["TP / SL / BE", `${scopedSt.tp || 0} / ${scopedSt.sl || 0} / ${scopedSt.be || 0}`, "", `anul.: ${scopedSt.can || 0}`],
+    ["Średnia jakość", scopedSt.cf != null ? `${scopedSt.cf}%` : "—", "", "ocena modelu"],
+  ] : useM1 ? [
+    ["Profit netto", `${scopedSim.profit >= 0 ? "+" : ""}${num(scopedSim.profit)}${cs}`, scopedSim.profit >= 0 ? "pos" : "neg", `${cur}${num(scopedSim.initial)} → ${cur}${num(scopedSim.final)}`],
+    ["Wynik R", `${scopedSt.trr ?? 0} R`, (scopedSt.trr || 0) >= 0 ? "pos" : "neg", `TP ${scopedSt.tp || 0} · SL ${scopedSt.sl || 0} · BE ${scopedSt.be || 0}`],
+    ["Maks. Equity DD", `-${D.eqMeta.dd ?? 0}%`, "neg", `Od startu: -${D.eqMeta.tdd ?? 0}%`],
+    ["Dzienny Equity DD", `-${D.eqMeta.ddd ?? 0}%`, "neg", D.eqMeta.mdl ? `Limit FTMO: ${D.eqMeta.mdl}%` : "bez limitu"],
+    ["Ochrony / Margin", `${D.eqMeta.ddg ?? 0} / ${(D.eqMeta.mr || 0) + (D.eqMeta.mso || 0)}`, ((D.eqMeta.ddg || 0) + (D.eqMeta.mr || 0) + (D.eqMeta.mso || 0)) > 0 ? "neg" : "", `Maks. margin: ${cur}${num(D.eqMeta.mm ?? 0)}`],
+    ["Wejścia / Winrate", `${scopedSt.tr ?? scopedSt.trades ?? 0} · ${scopedSt.wr ?? "—"}%`, "", `${scopedSt.runs || 0} analiz · ${scopedSt.wait || 0} WAIT`],
+  ] : [
+    ["Profit netto", `${scopedSim.profit >= 0 ? "+" : ""}${num(scopedSim.profit)}${cs}`, scopedSim.profit >= 0 ? "pos" : "neg", `${cur}${num(scopedSim.initial)} → ${cur}${num(scopedSim.final)}`],
+    ["Wynik R", `${scopedSt.trr ?? 0} R`, (scopedSt.trr || 0) >= 0 ? "pos" : "neg", `TP ${scopedSt.tp || 0} · SL ${scopedSt.sl || 0} · BE ${scopedSt.be || 0}`],
+    ["Maks. DD salda", `${scopedSim.maxDdPct}%`, "neg", "poniżej startu"],
+    ["Dzienny DD salda", `${scopedSim.maxDailyDdPct}%`, "neg", "dzienny FTMO"],
+    ["Skuteczność TP/SL", `${scopedSt.wr ?? "—"}%`, "", "bez BE w mianowniku"],
+    ["Wejścia", scopedSt.tr ?? scopedSt.trades ?? 0, "", `${scopedSt.runs || 0} analiz · ${scopedSt.wait || 0} WAIT`],
+  ];
+  const kpiHtml = `<section class="btQuickMetrics">${kpis.map(([l, v, tone, sub]) => `<div class="btQuickMetric ${tone}"><span>${esc(l)}</span><strong>${esc(String(v))}</strong><small>${esc(String(sub))}</small></div>`).join("")}</section>`;
+
+  /* Tabs & Scope */
+  const calCount = D.trades.length ? scopeTrades.length : (isPort ? D.calBuckets.reduce((s, b) => s + b.tp + b.sl + b.be + b.other, 0) : (scopedSt.trades || 0));
+  const vTabs = D.isStructures
+    ? `<button type="button" class="tabBtn ${UI_STATE.tab !== "charts" ? "active" : ""}" data-vtab="overview">Podsumowanie struktur</button>
+       <button type="button" class="tabBtn ${UI_STATE.tab === "charts" ? "active" : ""}" data-vtab="charts">Wykresy szczegółowe</button>`
+    : `<button type="button" class="tabBtn ${UI_STATE.tab === "overview" ? "active" : ""}" data-vtab="overview">Przegląd ogólny</button>
+       <button type="button" class="tabBtn ${UI_STATE.tab === "charts" ? "active" : ""}" data-vtab="charts">Wykresy szczegółowe</button>
+       <button type="button" class="tabBtn ${UI_STATE.tab === "calendar" ? "active" : ""}" data-vtab="calendar">Journal kalendarzowy <span class="pill">${calCount}</span></button>`;
+  const scopeTabs = D.symbols.length > 1
+    ? `<div class="btSumScopeTabs">
+        <button type="button" class="tabBtn scope ${isPort ? "active" : ""}" data-scope="all">Portfel <span class="pill">${D.stats.runs || 0}</span></button>
+        ${D.perSymbol.map((p) => `<button type="button" class="tabBtn scope ${UI_STATE.scope === p.symbol ? "active" : ""}" data-scope="${esc(p.symbol)}">${esc(p.symbol)} <span class="pill">${p.runs}</span></button>`).join("")}
+      </div>` : "";
+  const navHtml = `<div class="btSumNavRow"><div class="btSumViewModeTabs">${vTabs}</div>${scopeTabs}</div>`;
+
+  /* Breakdown Table */
+  const buildBreakdownTable = () => {
+    if (!isPort || D.perSymbol.length <= 1) return "";
+    const sorted = D.perSymbol.slice().sort((a, b) => {
+      const av = Number(a[UI_STATE.sortKey] ?? -Infinity), bv = Number(b[UI_STATE.sortKey] ?? -Infinity);
+      if (UI_STATE.sortKey === "symbol") return String(a.symbol).localeCompare(String(b.symbol)) * UI_STATE.sortDir;
+      return (av - bv) * UI_STATE.sortDir;
+    });
+    const th = (k, lbl) => `<th data-sort="${k}">${lbl}${UI_STATE.sortKey === k ? (UI_STATE.sortDir > 0 ? " ▲" : " ▼") : ""}</th>`;
+    const rows = sorted.map((p) => D.isStructures
+      ? `<tr>
+          <td><b>${esc(p.symbol)}</b></td><td>${p.runs}</td>
+          <td><span class="pos">${p.buy}</span> BUY / <span class="neg">${p.sell}</span> SELL</td>
+          <td>${p.wait}</td>
+          <td><span class="pos">${p.tp}</span> / <span class="neg">${p.sl}</span> / ${p.be} / ${p.cancelled}</td>
+          <td><b>${p.avg_conf != null ? p.avg_conf + "%" : "—"}</b></td>
+          <td><button type="button" class="btn mini ghost" data-scope="${esc(p.symbol)}">Pokaż →</button></td>
+        </tr>`
+      : `<tr>
+          <td><b>${esc(p.symbol)}</b></td><td>${p.runs}</td><td><b>${p.trades}</b></td>
+          <td><span class="pos">${p.tp}</span> / <span class="neg">${p.sl}</span> / ${p.be}</td>
+          <td><b class="${(p.winrate_pct || 0) >= 50 ? "pos" : "neg"}">${p.winrate_pct ?? "—"}%</b></td>
+          <td><b class="${(p.total_r || 0) >= 0 ? "pos" : "neg"}">${p.total_r}R</b></td>
+          <td><b class="${p.pnl_usd >= 0 ? "pos" : "neg"}">${p.pnl_usd >= 0 ? "+" : ""}${num(p.pnl_usd)}${cs}</b></td>
+          <td><b class="neg">${p.max_dd_pct}%</b></td>
+          <td><button type="button" class="btn mini ghost" data-scope="${esc(p.symbol)}">Pokaż →</button></td>
+        </tr>`).join("");
+    return `<section class="sectionCard">
+      <div class="sectionHead"><h3>Wyniki per instrument (${D.perSymbol.length})</h3><span class="hint">Kliknij nagłówek kolumny, aby posortować</span></div>
+      <div class="tableWrap"><table class="dataTable">
+        <thead><tr>${D.isStructures
+          ? `${th("symbol", "Instrument")}${th("runs", "Analiz")}${th("buy", "BUY / SELL")}${th("wait", "WAIT")}<th>TP/SL/BE/Anul.</th>${th("avg_conf", "Śr. jakość")}<th>Zakres</th>`
+          : `${th("symbol", "Instrument")}${th("runs", "Analiz")}${th("trades", "Wejść")}<th>TP / SL / BE</th>${th("winrate_pct", "Winrate")}${th("total_r", "Suma R")}${th("pnl_usd", "Wynik netto")}${th("max_dd_pct", "Maks. DD")}<th>Zakres</th>`}</tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+    </section>`;
+  };
+
+  /* Body per tab */
+  let bodyHtml = "";
+  if (D.isStructures) {
+    if (UI_STATE.tab === "charts") {
+      const buys = D.structSeries.map((p) => ({ t: p.t, v: p.b }));
+      const sells = D.structSeries.map((p) => ({ t: p.t, v: p.s }));
+      bodyHtml = `<div class="btSumCharts">
+        ${chartCardHtml({ title: "Detekcje BUY narastająco", points: buys, unit: " szt.", color: "#26a69a", fillRgba: "rgba(38,166,154,.14)", zeroBase: true, primaryLabel: "BUY", syncGroup: "st", badge: `${D.stats.buy || 0} szt.`, badgeTone: "pos" }, chartReg)}
+        ${chartCardHtml({ title: "Detekcje SELL narastająco", points: sells, unit: " szt.", color: "#ef5350", fillRgba: "rgba(239,83,80,.14)", zeroBase: true, primaryLabel: "SELL", syncGroup: "st", badge: `${D.stats.sell || 0} szt.`, badgeTone: "neg" }, chartReg)}
+      </div>`;
+    } else {
+      bodyHtml = `${buildBreakdownTable()}
+      <div class="btStatGroupsGrid">
+        <section class="btStatGroupCard"><h4>Rozkład decyzji</h4>
+          <div class="btStatRow"><span>Analizy ogółem</span><b>${scopedSt.runs || 0}</b></div>
+          <div class="btStatRow"><span>BUY / SELL</span><b><span class="pos">${scopedSt.buy || 0}</span> / <span class="neg">${scopedSt.sell || 0}</span></b></div>
+          <div class="btStatRow"><span>WAIT / HOLD</span><b>${scopedSt.wait || 0} / ${scopedSt.hold || 0}</b></div>
+          <div class="btStatRow"><span>Analizy dynamiczne</span><b>${scopedSt.dyn || 0}</b></div>
+          <div class="btStatRow"><span>Błędy</span><b class="${(scopedSt.err || 0) > 0 ? "neg" : ""}">${scopedSt.err || 0}</b></div>
+        </section>
+        <section class="btStatGroupCard"><h4>Rozstrzygnięcia setupów</h4>
+          <div class="btStatRow"><span>Take Profit (TP)</span><b class="pos">${scopedSt.tp || 0}</b></div>
+          <div class="btStatRow"><span>Stop Loss (SL)</span><b class="neg">${scopedSt.sl || 0}</b></div>
+          <div class="btStatRow"><span>Break-Even (BE)</span><b>${scopedSt.be || 0}</b></div>
+          <div class="btStatRow"><span>Anulowane</span><b>${scopedSt.can || 0}</b></div>
+          <div class="btStatRow"><span>Średnia jakość</span><b>${scopedSt.cf != null ? scopedSt.cf + "%" : "—"}</b></div>
+        </section>
+        <section class="btStatGroupCard"><h4>Zakres i konfiguracja</h4>
+          <div class="btStatRow"><span>Strategia</span><b>${esc(D.strategyName)}</b></div>
+          <div class="btStatRow"><span>Model</span><b>${esc(D.modelShort)}</b></div>
+          <div class="btStatRow"><span>Instrumenty</span><b>${isPort ? D.symbols.length : 1}</b></div>
+          <div class="btStatRow"><span>Strefa czasu</span><b>${esc(D.tz)}</b></div>
+          <div class="btStatRow"><span>ID przebiegu</span><b>#${D.batchId}</b></div>
+        </section>
+      </div>`;
+    }
+  } else if (UI_STATE.tab === "charts") {
+    const m1Block = useM1 ? `${chartCardHtml({
+      title: `Equity M1 (worst) vs Saldo (${cur})`, points: eqMainPts, unit: cs, moneyUnit: cs, isEquity: true, hero: true,
+      color: "#34d399", fillRgba: "rgba(52,211,153,.14)", baseline: scopedSim.initial, zeroBase: false, syncGroup: "m1",
+      primaryLabel: "Equity M1", refLines: [{ value: scopedSim.initial, label: `Start ${fmtAxisVal(scopedSim.initial, cs)}`, color: "rgba(148,163,184,.55)", dashed: "4 4" }],
+      secondary: { points: eqBalPts, color: "#94a3b8", dashed: "5 4", label: "Saldo" },
+      badge: `${(D.eqMeta.fi - D.eqMeta.in) >= 0 ? "+" : ""}${num(D.eqMeta.fi - D.eqMeta.in)}${cs}`, badgeTone: D.eqMeta.fi >= D.eqMeta.in ? "pos" : "neg",
+    }, chartReg)}
+    <div class="btSumCharts">
+      ${chartCardHtml({ title: "Equity Drawdown M1 od szczytu (%)", points: eqDdPts, unit: "%", moneyUnit: cs, color: "#ef5350", fillRgba: "rgba(239,83,80,.14)", baseline: 0, zeroBase: true, syncGroup: "m1", primaryLabel: "DD od szczytu", badge: `Maks. -${D.eqMeta.dd ?? 0}%`, badgeTone: "neg" }, chartReg)}
+      ${chartCardHtml({ title: `Zajęty Margin portfela (${cur})`, points: marginPts, unit: cs, moneyUnit: cs, isMargin: true, color: "#38bdf8", fillRgba: "rgba(56,189,248,.14)", baseline: 0, zeroBase: true, syncGroup: "m1", primaryLabel: "Margin", badge: `Maks. ${num(D.eqMeta.mm ?? 0)}${cs}` }, chartReg)}
+      ${chartCardHtml({ title: "Otwarte pozycje jednocześnie (M1)", points: openCntPts, unit: " szt.", moneyUnit: cs, isOpenCount: true, color: "#f59e0b", fillRgba: "rgba(245,158,11,.14)", baseline: 0, zeroBase: true, syncGroup: "m1", primaryLabel: "Pozycje" }, chartReg)}
+      ${chartCardHtml({ title: `Saldo zamknięć (${cur})`, points: hasTradesList ? [startPt, ...scopedSim.eqPts] : eqMainPts, unit: cs, moneyUnit: cs, color: "#d97757", fillRgba: "rgba(217,119,87,.14)", baseline: scopedSim.initial, zeroBase: false, syncGroup: "cl", primaryLabel: "Saldo", badge: `${scopedSim.profit >= 0 ? "+" : ""}${num(scopedSim.profit)}${cs}`, badgeTone: scopedSim.profit >= 0 ? "pos" : "neg" }, chartReg)}
+    </div>` : "";
+
+    const closedCharts = hasTradesList ? `
+      ${!useM1 ? chartCardHtml({ title: `Saldo zamknięć (${cur})`, points: [startPt, ...scopedSim.eqPts], unit: cs, moneyUnit: cs, hero: true, color: "#d97757", fillRgba: "rgba(217,119,87,.14)", baseline: scopedSim.initial, zeroBase: false, syncGroup: "cl", primaryLabel: "Saldo", refLines: [{ value: scopedSim.initial, label: `Start ${fmtAxisVal(scopedSim.initial, cs)}`, color: "rgba(148,163,184,.55)" }], badge: `${scopedSim.profit >= 0 ? "+" : ""}${num(scopedSim.profit)}${cs} (${scopedSim.profitPct >= 0 ? "+" : ""}${scopedSim.profitPct}%)`, badgeTone: scopedSim.profit >= 0 ? "pos" : "neg" }, chartReg) : ""}
+      <div class="btSumCharts">
+        ${chartCardHtml({ title: `Wynik narastająco (${cur})`, points: [{ t: D.fromEpoch, v: 0 }, ...scopedSim.eqPts.map((p) => ({ t: p.t, v: p.v - scopedSim.initial }))], unit: cs, color: "#26a69a", fillRgba: "rgba(38,166,154,.14)", baseline: 0, zeroBase: false, syncGroup: "cl", primaryLabel: "Wynik", signedValues: true }, chartReg)}
+        ${chartCardHtml({ title: "Total DD salda od startu (%)", points: [{ t: D.fromEpoch, v: 0 }, ...scopedSim.ddPts], unit: "%", color: "#ef5350", fillRgba: "rgba(239,83,80,.14)", baseline: 0, zeroBase: true, syncGroup: "cl", primaryLabel: "Total DD", badge: `Maks. ${scopedSim.maxDdPct}%`, badgeTone: "neg" }, chartReg)}
+        ${chartCardHtml({ title: "Dzienny DD salda FTMO (%)", points: [{ t: D.fromEpoch, v: 0 }, ...scopedSim.dailyPts], unit: "%", color: "#f59e0b", fillRgba: "rgba(245,158,11,.14)", baseline: 0, zeroBase: true, syncGroup: "cl", primaryLabel: "Dzienny DD", badge: `Maks. ${scopedSim.maxDailyDdPct}%`, badgeTone: "neg" }, chartReg)}
+        ${chartCardHtml({ title: "DD od szczytu salda (%)", points: [{ t: D.fromEpoch, v: 0 }, ...scopedSim.peakPts], unit: "%", color: "#9c6bff", fillRgba: "rgba(156,107,255,.14)", baseline: 0, zeroBase: true, syncGroup: "cl", primaryLabel: "DD szczyt" }, chartReg)}
+        ${chartCardHtml({ title: `Wynik pojedynczego zamknięcia (${cur})`, points: [{ t: D.fromEpoch, v: 0 }, ...scopedSim.pnlPts], unit: cs, color: "#60a5fa", fillRgba: "rgba(96,165,250,.12)", baseline: 0, zeroBase: false, syncGroup: "cl", primaryLabel: "P&L", signedValues: true }, chartReg)}
+      </div>` : (!useM1 ? `<div class="btSumCharts">
+        ${chartCardHtml({ title: `Saldo zamknięć (${cur})`, points: D.closedCurve, unit: cs, color: "#d97757", fillRgba: "rgba(217,119,87,.14)", zeroBase: false, primaryLabel: "Saldo" }, chartReg)}
+        ${chartCardHtml({ title: "Total DD salda (%)", points: D.closedDdCurve, unit: "%", color: "#ef5350", fillRgba: "rgba(239,83,80,.14)", zeroBase: true, primaryLabel: "Total DD" }, chartReg)}
+        ${chartCardHtml({ title: "Dzienny DD salda (%)", points: D.closedDailyCurve, unit: "%", color: "#f59e0b", fillRgba: "rgba(245,158,11,.14)", zeroBase: true, primaryLabel: "Dzienny DD" }, chartReg)}
+      </div>` : "");
+
+    const ddSlider = scopedSim.events.length ? `<section class="btChartCard" id="btDdSliderSection">
+      <div class="btChartCardHead">
+        <span class="btChartCardTitle">Historia stanów drawdownu</span>
+        <div class="btSumFilterTabs">
+          <button type="button" class="btn mini" data-dd-worst="total">Największy Total DD</button>
+          <button type="button" class="btn mini" data-dd-worst="daily">Największy dzienny DD</button>
+          <button type="button" class="btn mini" data-dd-worst="peak">Największy DD od szczytu</button>
+        </div>
+      </div>
+      <input id="btDdEvent" type="range" min="0" max="${scopedSim.events.length - 1}" value="0">
+      <div id="btDdEventDetails"></div>
+    </section>` : "";
+    bodyHtml = `<div class="btOverviewCharts">${m1Block}${closedCharts}${ddSlider}</div>`;
+  } else if (UI_STATE.tab === "calendar") {
+    const dayMap = new Map();
+    const monthMap = new Map();
+    const tradePnl = (tr) => (tr.pnl_usd != null ? Number(tr.pnl_usd) : (Number(tr.r_multiple) || 0) * scopedSim.initial * (D.riskPct / 100));
+
+    if (hasTradesList) {
+      for (const tr of scopeTrades) {
+        const dk = tr.day || new Date(tr.exit_time * 1000).toISOString().slice(0, 10);
+        if (!dayMap.has(dk)) dayMap.set(dk, { pnl: 0, tp: 0, sl: 0, be: 0, other: 0, trades: [] });
+        const d = dayMap.get(dk);
+        d.pnl += tradePnl(tr);
+        if (tr.outcome === "tp_hit") d.tp++; else if (tr.outcome === "sl_hit") d.sl++; else if (tr.outcome === "be_exit") d.be++; else d.other++;
+        d.trades.push(tr);
+        const mk = dk.slice(0, 7);
+        if (!monthMap.has(mk)) monthMap.set(mk, { pnl: 0, tp: 0, sl: 0, be: 0, other: 0 });
+        const m = monthMap.get(mk);
+        m.pnl += tradePnl(tr);
+        if (tr.outcome === "tp_hit") m.tp++; else if (tr.outcome === "sl_hit") m.sl++; else if (tr.outcome === "be_exit") m.be++; else m.other++;
+      }
+    } else if (isPort) {
+      for (const b of D.calBuckets) {
+        dayMap.set(b.date, { pnl: b.pnl, tp: b.tp, sl: b.sl, be: b.be, other: b.other, trades: [] });
+        const mk = b.date.slice(0, 7);
+        if (!monthMap.has(mk)) monthMap.set(mk, { pnl: 0, tp: 0, sl: 0, be: 0, other: 0 });
+        const m = monthMap.get(mk);
+        m.pnl += b.pnl; m.tp += b.tp; m.sl += b.sl; m.be += b.be; m.other += b.other;
+      }
+    }
+
+    const dKeys = Array.from(dayMap.keys()).sort();
+    let profD = 0, lossD = 0, beD = 0, totP = 0;
+    for (const dk of dKeys) {
+      const dp = Math.round(dayMap.get(dk).pnl * 100) / 100;
+      totP += dp;
+      if (dp > 0.001) profD++; else if (dp < -0.001) lossD++; else beD++;
+    }
+    const dWr = dKeys.length ? Math.round((profD / dKeys.length) * 1000) / 10 : 0;
+    const avgD = dKeys.length ? Math.round((totP / dKeys.length) * 100) / 100 : 0;
+    const calStatsHtml = `<div class="btCalStatsBar">
+      <div class="btCalStatItem"><span class="btCalStatLabel">Dni tradingowe</span><span class="btCalStatVal">${dKeys.length}</span></div>
+      <div class="btCalStatItem"><span class="btCalStatLabel">Dni zyskowne</span><span class="btCalStatVal pos">${profD}</span></div>
+      <div class="btCalStatItem"><span class="btCalStatLabel">Dni stratne</span><span class="btCalStatVal neg">${lossD}</span></div>
+      <div class="btCalStatItem"><span class="btCalStatLabel">Dni Breakeven</span><span class="btCalStatVal">${beD}</span></div>
+      <div class="btCalStatItem"><span class="btCalStatLabel">Dniowy Win Rate</span><span class="btCalStatVal ${dWr >= 50 ? "pos" : "neg"}">${dWr}%</span></div>
+      <div class="btCalStatItem"><span class="btCalStatLabel">Śr. wynik dzienny</span><span class="btCalStatVal ${avgD >= 0 ? "pos" : "neg"}">${avgD >= 0 ? "+" : ""}${num(avgD)}${cs}</span></div>
+      <div class="btCalStatItem"><span class="btCalStatLabel">Wynik łączny</span><span class="btCalStatVal ${totP >= 0 ? "pos" : "neg"}">${totP >= 0 ? "+" : ""}${num(totP)}${cs}</span></div>
+    </div>`;
+
+    const mKeys = Array.from(monthMap.keys()).sort();
+    const monthsHtml = mKeys.length ? mKeys.map((mk) => {
+      const [ys, ms] = mk.split("-");
+      const y = parseInt(ys, 10), m = parseInt(ms, 10);
+      const md = monthMap.get(mk);
+      const mp = Math.round(md.pnl * 100) / 100;
+      const daysInM = new Date(y, m, 0).getDate();
+      const emptyCols = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+      let cells = "";
+      for (let i = 0; i < emptyCols; i++) cells += `<div class="btCalDay btCalDayEmpty"></div>`;
+      for (let dn = 1; dn <= daysInM; dn++) {
+        const dk = `${y}-${String(m).padStart(2, "0")}-${String(dn).padStart(2, "0")}`;
+        const info = dayMap.get(dk);
+        const wk = ((emptyCols + dn - 1) % 7) >= 5;
+        let cls = `btCalDay${wk ? " btCalDayWeekend" : ""}${UI_STATE.calDay === dk ? " selected" : ""}`;
+        if (info) {
+          const dp = Math.round(info.pnl * 100) / 100;
+          cls += ` btCalDayHasTrades ${dp > 0.001 ? "btCalDayProfit" : (dp < -0.001 ? "btCalDayLoss" : "btCalDayBe")}`;
+          cells += `<div class="${cls}" data-cal-day="${dk}">
+            <div class="btCalDayTop"><span class="btCalDayNum">${dn}</span><span class="btCalDayPnl ${dp >= 0 ? "pos" : "neg"}">${dp >= 0 ? "+" : ""}${num(dp)}${cs}</span></div>
+            <div class="btCalDayPills">
+              ${info.tp ? `<span class="btCalMiniPill tp">${info.tp} TP</span>` : ""}
+              ${info.sl ? `<span class="btCalMiniPill sl">${info.sl} SL</span>` : ""}
+              ${info.be ? `<span class="btCalMiniPill be">${info.be} BE</span>` : ""}
+              ${info.other ? `<span class="btCalMiniPill ot">${info.other} inne</span>` : ""}
+            </div>
+          </div>`;
+        } else {
+          cells += `<div class="${cls}"><div class="btCalDayTop"><span class="btCalDayNum">${dn}</span></div></div>`;
+        }
+      }
+      return `<div class="btCalMonthCard">
+        <div class="btCalMonthHead">
+          <span class="btCalMonthTitle">${MONTH_NAMES_PL[m - 1]} ${y}</span>
+          <div class="btCalMonthBadges">
+            <span class="badge ${mp >= 0 ? "BUY" : "SELL"}">${mp >= 0 ? "+" : ""}${num(mp)}${cs}</span>
+            <span class="pos">${md.tp} TP</span> / <span class="neg">${md.sl} SL</span> / <span>${md.be} BE</span>
+          </div>
+        </div>
+        <div class="btCalGrid">${WD_SHORT_PL.map((w) => `<div class="btCalDayColHead">${w}</div>`).join("")}${cells}</div>
+      </div>`;
+    }).join("") : `<div class="sectionCard" style="padding:28px;text-align:center;" class="muted">${!isPort && !hasTradesList ? "Kalendarz dzienny per instrument nie jest dostępny w trybie skompresowanym — przełącz na zakładkę „Portfel”." : "Brak zrealizowanych pozycji do wyświetlenia w kalendarzu."}</div>`;
+
+    let tradesSection = "";
+    if (hasTradesList) {
+      let filtered = UI_STATE.calDay ? scopeTrades.filter((t) => t.day === UI_STATE.calDay) : scopeTrades;
+      if (UI_STATE.trFilter === "tp") filtered = filtered.filter((t) => t.outcome === "tp_hit");
+      else if (UI_STATE.trFilter === "sl") filtered = filtered.filter((t) => t.outcome === "sl_hit");
+      else if (UI_STATE.trFilter === "be") filtered = filtered.filter((t) => t.outcome === "be_exit");
+      else if (UI_STATE.trFilter === "trail") filtered = filtered.filter((t) => t.outcome === "trailing_exit" || t.outcome === "protected_exit");
+      const banner = UI_STATE.calDay ? `<div class="btCalDayFilterBanner"><div><b>Dzień: ${fmtDayPl(UI_STATE.calDay)}</b> · ${filtered.length} pozycji · Wynik: <b class="${(dayMap.get(UI_STATE.calDay)?.pnl || 0) >= 0 ? "pos" : "neg"}">${(dayMap.get(UI_STATE.calDay)?.pnl || 0) >= 0 ? "+" : ""}${num(dayMap.get(UI_STATE.calDay)?.pnl || 0)}${cs}</b></div><button type="button" class="btn mini ghost" id="btCalClear">✕ Pokaż wszystkie dni</button></div>` : "";
+      const hasPrices = filtered.some((t) => t.entry != null);
+      const visible = filtered.slice(0, UI_STATE.trLimit);
+      const rowsHtml = visible.map((t) => {
+        const pv = tradePnl(t);
+        return `<tr>
+          <td>${esc(_ctxTimeFmt(t.exit_time))}</td>
+          <td><b>${esc(t.symbol)}</b></td>
+          <td><span class="badge ${t.action}">${t.action}</span></td>
+          <td><span class="outcomeChip ${esc(t.outcome)}">${esc(OUTCOME_LABELS[t.outcome] || t.outcome)}</span></td>
+          ${hasPrices ? `<td>${t.entry != null ? pnum(t.entry) : "—"}</td><td>${t.sl != null ? pnum(t.sl) : "—"}</td><td>${t.tp != null ? pnum(t.tp) : "—"}</td><td>${t.lot != null ? num(t.lot, 2) : "—"}</td>` : ""}
+          <td><b class="${t.r_multiple >= 0 ? "pos" : "neg"}">${t.r_multiple >= 0 ? "+" : ""}${num(t.r_multiple, 2)}R</b></td>
+          <td><b class="${pv >= 0 ? "pos" : "neg"}">${pv >= 0 ? "+" : ""}${num(pv)}${cs}</b></td>
+          <td>${t.confidence != null ? t.confidence + "%" : "—"}</td>
+        </tr>`;
+      }).join("");
+      tradesSection = `${banner}
+      <section class="sectionCard">
+        <div class="sectionHead">
+          <h3>${UI_STATE.calDay ? `Transakcje z dnia ${fmtDayPl(UI_STATE.calDay)}` : "Transakcje z przebiegu"} (${filtered.length})</h3>
+          <div class="btSumFilterTabs">
+            ${[["all", "Wszystkie"], ["tp", "TP"], ["sl", "SL"], ["be", "BE"], ["trail", "Trail/Zab."]].map(([k, l]) => `<button type="button" class="tabBtn ${UI_STATE.trFilter === k ? "active" : ""}" data-trf="${k}">${l}</button>`).join("")}
+          </div>
+        </div>
+        ${visible.length ? `<div class="tableWrap"><table class="dataTable">
+          <thead><tr><th>Zamknięcie</th><th>Instrument</th><th>Kierunek</th><th>Wynik</th>${hasPrices ? "<th>Entry</th><th>SL</th><th>TP</th><th>Lot</th>" : ""}<th>R</th><th>P/L</th><th>Jakość</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table></div>` : `<div style="padding:22px;text-align:center;" class="muted">Brak pozycji dla wybranego filtra.</div>`}
+        ${filtered.length > UI_STATE.trLimit ? `<div style="padding:12px;text-align:center;"><button type="button" class="btn mini" id="btnMoreTr">Pokaż więcej (${filtered.length - UI_STATE.trLimit} pozostało)</button></div>` : ""}
+      </section>`;
+    } else if (UI_STATE.calDay && dayMap.has(UI_STATE.calDay)) {
+      const di = dayMap.get(UI_STATE.calDay);
+      tradesSection = `<div class="btCalDayFilterBanner"><div><b>Dzień: ${fmtDayPl(UI_STATE.calDay)}</b> · TP: ${di.tp} · SL: ${di.sl} · BE: ${di.be} · Inne: ${di.other} · Wynik: <b class="${di.pnl >= 0 ? "pos" : "neg"}">${di.pnl >= 0 ? "+" : ""}${num(di.pnl)}${cs}</b></div><button type="button" class="btn mini ghost" id="btCalClear">✕ Odznacz dzień</button></div>`;
+    }
+    bodyHtml = `<div class="btCalJournal">${calStatsHtml}${monthsHtml}${tradesSection}</div>`;
+  } else {
+    /* Overview Tab (Trading) */
+    const heroChart = chartCardHtml({
+      title: useM1 ? `Krzywa Equity M1 i Salda (${cur})` : `Krzywa salda (${cur})`,
+      points: eqMainPts, unit: cs, moneyUnit: cs, isEquity: useM1, hero: true,
+      color: useM1 ? "#34d399" : "#d97757", fillRgba: useM1 ? "rgba(52,211,153,.14)" : "rgba(217,119,87,.14)",
+      baseline: scopedSim.initial, zeroBase: false, syncGroup: "ov",
+      primaryLabel: useM1 ? "Equity M1" : "Saldo",
+      refLines: [{ value: scopedSim.initial, label: `Start ${fmtAxisVal(scopedSim.initial, cs)}`, color: "rgba(148,163,184,.55)", dashed: "4 4" }],
+      secondary: eqBalPts ? { points: eqBalPts, color: "#94a3b8", dashed: "5 4", label: "Saldo" } : null,
+      badge: `${scopedSim.profit >= 0 ? "+" : ""}${num(scopedSim.profit)}${cs} (${scopedSim.profitPct >= 0 ? "+" : ""}${scopedSim.profitPct}%)`,
+      badgeTone: scopedSim.profit >= 0 ? "pos" : "neg",
+    }, chartReg);
+    const ddCard = chartCardHtml({
+      title: useM1 ? "Equity Drawdown M1 od szczytu (%)" : "Drawdown kapitału (%)",
+      points: eqDdPts, unit: "%", moneyUnit: cs, color: "#ef5350", fillRgba: "rgba(239,83,80,.14)",
+      baseline: 0, zeroBase: true, syncGroup: "ov", primaryLabel: useM1 ? "DD od szczytu" : "Drawdown",
+      badge: useM1 ? `Maks. -${D.eqMeta.dd ?? 0}% · Dzienny -${D.eqMeta.ddd ?? 0}%` : `Maks. ${scopedSim.maxDdPct}% · Dzienny ${scopedSim.maxDailyDdPct}%`,
+      badgeTone: "neg",
+    }, chartReg);
+    const marginCard = marginPts ? chartCardHtml({
+      title: `Zajęty Margin portfela (${cur})`, points: marginPts, unit: cs, moneyUnit: cs, isMargin: true,
+      color: "#38bdf8", fillRgba: "rgba(56,189,248,.14)", baseline: 0, zeroBase: true, syncGroup: "ov",
+      primaryLabel: "Margin", badge: `Maks. ${num(D.eqMeta.mm ?? 0)}${cs} (1:${D.eqMeta.lev || "?"})`,
+    }, chartReg) : "";
+
+    const insights = computeInsights(scopeTrades, isPort ? D.calBuckets : [], scopedSim.initial, D.riskPct);
+    const maxMAbs = Math.max(1, ...insights.monthly.map((m) => Math.abs(m.pnl)));
+    const monthBarsHtml = insights.monthly.length ? `<div class="miniBars">${insights.monthly.slice(-14).map((m) => {
+      const hPct = Math.max(3, Math.round((Math.abs(m.pnl) / maxMAbs) * 44));
+      const lbl = `${MONTH_SHORT_PL[(parseInt(m.month.slice(5, 7), 10) || 1) - 1]} ${m.month.slice(2, 4)}`;
+      return `<div class="miniBarCol" title="${m.month}: ${m.pnl >= 0 ? "+" : ""}${num(m.pnl)}${cs} (${m.trades} tr)"><div class="miniBarTrack"><div class="miniBarZero"></div><div class="miniBar ${m.pnl >= 0 ? "pos" : "neg"}" style="height:${hPct}%"></div></div><span class="miniBarLbl">${lbl}</span></div>`;
+    }).join("")}</div>` : `<div class="hint">Brak danych miesięcznych.</div>`;
+    const maxWdAbs = Math.max(1, ...insights.weekdays.map((w) => Math.abs(w.pnl)));
+    const wdHtml = `<div class="weekdayRows">${insights.weekdays.slice(0, 5).map((w) => {
+      const wr = w.wins + w.losses > 0 ? Math.round((w.wins / (w.wins + w.losses)) * 100) : null;
+      const pctW = Math.round((Math.abs(w.pnl) / maxWdAbs) * 100);
+      return `<div class="wdRow"><b>${WD_SHORT_PL[w.wd]}</b><div class="wdTrack"><div class="wdFill" style="width:${pctW}%;background:${w.pnl >= 0 ? "var(--green-bright)" : "var(--red)"}"></div></div><span class="${w.pnl >= 0 ? "pos" : "neg"}" style="text-align:right">${w.pnl >= 0 ? "+" : ""}${num(w.pnl, 0)}${cs}</span><span class="muted" style="text-align:right">${wr != null ? wr + "%" : "—"}</span></div>`;
+    }).join("")}</div>`;
+
+    const statGroups = `<div class="btStatGroupsGrid">
+      <section class="btStatGroupCard"><h4>Decyzje i realizacja</h4>
+        <div class="btStatRow"><span>Analiz ogółem</span><b>${scopedSt.runs || 0}</b></div>
+        <div class="btStatRow"><span>BUY / SELL / WAIT</span><b>${scopedSt.buy || 0} / ${scopedSt.sell || 0} / ${scopedSt.wait || 0}</b></div>
+        ${isPort ? `<div class="btStatRow"><span>HOLD / MODIFY / CLOSE</span><b>${D.stats.hold || 0} / ${D.stats.modify || 0} / ${D.stats.close || 0}</b></div>` : ""}
+        <div class="btStatRow"><span>Zrealizowanych wejść</span><b>${scopedSt.tr ?? scopedSt.trades ?? 0}</b></div>
+        <div class="btStatRow"><span>TP / SL / BE / trail / zab.</span><b><span class="pos">${scopedSt.tp || 0}</span> / <span class="neg">${scopedSt.sl || 0}</span> / ${scopedSt.be || 0} / ${scopedSt.trl || 0} / ${scopedSt.prt || 0}</b></div>
+        ${isPort ? `<div class="btStatRow"><span>LIMIT oczek. / wyg. / rej.</span><b>${D.stats.pnd || 0} / ${D.stats.nf || 0} / ${D.stats.rej || 0}</b></div>` : ""}
+      </section>
+      <section class="btStatGroupCard"><h4>Kapitał i Drawdown</h4>
+        <div class="btStatRow"><span>Kapitał (start → koniec)</span><b>${cur}${num(scopedSim.initial)} → ${cur}${num(scopedSim.final)}</b></div>
+        <div class="btStatRow"><span>Wynik netto</span><b class="${scopedSim.profit >= 0 ? "pos" : "neg"}">${scopedSim.profit >= 0 ? "+" : ""}${num(scopedSim.profit)}${cs} (${scopedSim.profitPct >= 0 ? "+" : ""}${scopedSim.profitPct}%)</b></div>
+        <div class="btStatRow"><span>Suma R / Winrate TP/SL</span><b><span class="${(scopedSt.trr || 0) >= 0 ? "pos" : "neg"}">${scopedSt.trr ?? 0}R</span> · ${scopedSt.wr ?? "—"}%</b></div>
+        <div class="btStatRow"><span>Maks. DD salda (start)</span><b class="neg">${scopedSim.maxDdPct}%</b></div>
+        <div class="btStatRow"><span>Dzienny DD salda (FTMO)</span><b class="neg">${scopedSim.maxDailyDdPct}%</b></div>
+        ${useM1 ? `<div class="btStatRow"><span>Equity DD (szczyt / start)</span><b class="neg">-${D.eqMeta.dd ?? 0}% (-${D.eqMeta.tdd ?? 0}%)</b></div>` : ""}
+      </section>
+      <section class="btStatGroupCard"><h4>Ryzyko, Margin i Efektywność</h4>
+        ${useM1 ? `
+          <div class="btStatRow"><span>Dźwignia / Ryzyko</span><b>1:${D.eqMeta.lev || "?"} · ${D.eqMeta.rp ?? D.riskPct}%</b></div>
+          <div class="btStatRow"><span>Maks. zajęty margin</span><b>${cur}${num(D.eqMeta.mm ?? 0)}</b></div>
+          <div class="btStatRow"><span>Odrzucenia / Stop-Out</span><b class="${((D.eqMeta.mr || 0) + (D.eqMeta.mso || 0)) > 0 ? "neg" : ""}">${D.eqMeta.mr ?? 0} / ${D.eqMeta.mso ?? 0}</b></div>
+          <div class="btStatRow"><span>Interwencje DD-GUARD</span><b class="${(D.eqMeta.ddg || 0) > 0 ? "neg" : ""}">${D.eqMeta.ddg ?? 0}</b></div>
+        ` : `<div class="btStatRow"><span>Ryzyko na transakcję</span><b>${D.riskPct}%</b></div>`}
+        <div class="btStatRow"><span>Profit Factor</span><b>${insights.pf === Infinity ? "∞" : (insights.pf != null ? num(insights.pf, 2) : "—")}</b></div>
+        <div class="btStatRow"><span>Expectancy / tr.</span><b>${insights.expectancy != null ? `${insights.expectancy >= 0 ? "+" : ""}${num(insights.expectancy)}${cs}` : "—"}</b></div>
+      </section>
+    </div>`;
+
+    const insightsRow = `<div class="insightsGrid">
+      <section class="insightCard"><h4>Wynik miesięczny (${cur})</h4>${monthBarsHtml}</section>
+      <section class="insightCard"><h4>Rozkład po dniach tygodnia</h4>${wdHtml}</section>
+      <section class="insightCard"><h4>Serie i średnie transakcji</h4>
+        <div class="btStatRow"><span>Śr. wygrana</span><b class="pos">${insights.avgWin != null ? `+${num(insights.avgWin)}${cs}` : "—"}</b></div>
+        <div class="btStatRow"><span>Śr. przegrana</span><b class="neg">${insights.avgLoss != null ? `-${num(insights.avgLoss)}${cs}` : "—"}</b></div>
+        <div class="btStatRow"><span>Maks. seria wygranych</span><b class="pos">${insights.maxWinStreak != null ? insights.maxWinStreak : "—"}</b></div>
+        <div class="btStatRow"><span>Maks. seria przegranych</span><b class="neg">${insights.maxLossStreak != null ? insights.maxLossStreak : "—"}</b></div>
+        <div class="btStatRow"><span>Średnie R / transakcję</span><b>${scopedSt.ar != null ? `${scopedSt.ar >= 0 ? "+" : ""}${scopedSt.ar}R` : "—"}</b></div>
+      </section>
+    </div>`;
+
+    bodyHtml = `<div class="btOverviewCharts">
+      ${heroChart}
+      <div class="btSumCharts${marginCard ? "" : " single"}">${ddCard}${marginCard}</div>
+      <div class="btOverviewChartsFoot">
+        <span class="hint">${useM1 ? `Skan M1 1:1 (dźwignia 1:${D.eqMeta.lev || "?"}) · północe FTMO Europe/Prague.` : "Zrealizowane zamknięcia po kosztach."}</span>
+        <button type="button" class="btn mini ghost btJumpChartsBtn">Wszystkie wykresy szczegółowe →</button>
+      </div>
+    </div>
+    ${buildBreakdownTable()}
+    ${statGroups}
+    ${insightsRow}`;
+  }
+
+  /* Disclosures */
+  const discHtml = (D.coverage || D.measurement) ? `<details class="disc">
+    <summary>Szczegóły pokrycia, pominięć i pomiarów wykonania</summary>
+    <div class="discGrid">
+      ${D.coverage ? `<div class="discCell"><small>Status pokrycia</small><b>${esc(COV_LABELS[D.coverage.st] || D.coverage.st)}</b></div>
+      <div class="discCell"><small>Zapisane / Błędy / Ponowienia</small><b>${D.coverage.rec} / ${D.coverage.err} / ${D.coverage.ret}</b></div>
+      <div class="discCell"><small>Pominięte (kalendarz / brak świecy)</small><b>${D.coverage.sk?.cal || 0} / ${D.coverage.sk?.nc || 0}</b></div>` : ""}
+      ${D.measurement ? `<div class="discCell"><small>Czas przebiegu</small><b>${num((D.measurement.el || 0) / 60, 1)} min</b></div>
+      <div class="discCell"><small>Wywołania (OK / Błąd)</small><b>${D.measurement.req || 0} / ${D.measurement.fail || 0}</b></div>
+      <div class="discCell"><small>Śr. czas / analizę</small><b>${D.measurement.spa != null ? D.measurement.spa + " s" : "—"}</b></div>` : ""}
+    </div>
+  </details>` : "";
+
+  root.innerHTML = `${heroHtml}${covAlert}${tierNotice}${kpiHtml}${navHtml}${bodyHtml}${discHtml}`;
+  bindCharts(root, chartReg);
+
+  /* Listeners */
+  root.querySelectorAll("[data-vtab]").forEach((btn) => {
+    btn.onclick = () => { UI_STATE.tab = btn.dataset.vtab; renderApp(); };
+  });
+  root.querySelectorAll("[data-scope]").forEach((btn) => {
+    btn.onclick = () => { UI_STATE.scope = btn.dataset.scope; UI_STATE.calDay = null; UI_STATE.trLimit = 80; renderApp(); };
+  });
+  root.querySelectorAll(".btJumpChartsBtn").forEach((btn) => {
+    btn.onclick = () => { UI_STATE.tab = "charts"; renderApp(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  });
+  root.querySelectorAll("th[data-sort]").forEach((th) => {
+    th.onclick = () => {
+      const k = th.dataset.sort;
+      if (UI_STATE.sortKey === k) UI_STATE.sortDir *= -1;
+      else { UI_STATE.sortKey = k; UI_STATE.sortDir = k === "symbol" ? 1 : -1; }
+      renderApp();
+    };
+  });
+  root.querySelectorAll("[data-cal-day]").forEach((el) => {
+    el.onclick = () => { UI_STATE.calDay = UI_STATE.calDay === el.dataset.calDay ? null : el.dataset.calDay; UI_STATE.trLimit = 80; renderApp(); };
+  });
+  const clrBtn = document.getElementById("btCalClear");
+  if (clrBtn) clrBtn.onclick = () => { UI_STATE.calDay = null; renderApp(); };
+  root.querySelectorAll("[data-trf]").forEach((btn) => {
+    btn.onclick = () => { UI_STATE.trFilter = btn.dataset.trf; UI_STATE.trLimit = 80; renderApp(); };
+  });
+  const moreBtn = document.getElementById("btnMoreTr");
+  if (moreBtn) moreBtn.onclick = () => { UI_STATE.trLimit += 80; renderApp(); };
+
+  const ddInp = document.getElementById("btDdEvent");
+  const ddDet = document.getElementById("btDdEventDetails");
+  if (ddInp && ddDet && scopedSim.events.length) {
+    const updDd = () => {
+      const e = scopedSim.events[Number(ddInp.value)] || scopedSim.events[0];
+      ddDet.innerHTML = `<p class="hint" style="margin-bottom:6px;"><b>${esc(_ctxTimeFmt(e.t))}</b> · ${esc(e.symbol)} · ${esc(OUTCOME_LABELS[e.outcome] || e.outcome)} · zdarzenie ${Number(ddInp.value) + 1}/${scopedSim.events.length}</p>
+        <div class="ddSliderGrid">
+          <div class="ddCell"><span>Saldo</span><b>${num(e.balance)}${cs}</b></div>
+          <div class="ddCell"><span>Wynik</span><b class="${e.pnl >= 0 ? "pos" : "neg"}">${e.pnl >= 0 ? "+" : ""}${num(e.pnl)}${cs}</b></div>
+          <div class="ddCell"><span>Total DD</span><b class="neg">${num(e.total)}%</b></div>
+          <div class="ddCell"><span>Dzienny DD</span><b class="neg">${num(e.daily)}%</b></div>
+          <div class="ddCell"><span>DD od szczytu</span><b class="neg">${num(e.peak)}%</b></div>
+        </div>`;
+    };
+    ddInp.oninput = updDd;
+    root.querySelectorAll("[data-dd-worst]").forEach((b) => {
+      b.onclick = () => {
+        const key = b.dataset.ddWorst;
+        ddInp.value = scopedSim.events.reduce((best, e, i) => (e[key] < scopedSim.events[best][key] ? i : best), 0);
+        updDd();
+      };
+    });
+    updDd();
+  }
+
+  document.getElementById("footer").innerHTML =
+    `GemTrader${D.version ? ` v${esc(D.version)}` : ""} · Backtest #${esc(D.batchId)} · zakończono ${esc(_ctxTimeFmt(D.endTs))} · dane dekodowane wyłącznie lokalnie w przeglądarce`;
+}
+
+function renderMessage(title, body, extraHtml = "") {
+  document.getElementById("app").innerHTML = `<div class="stateCard"><h2>${esc(title)}</h2><p>${esc(body)}</p>${extraHtml}</div>`;
+}
+
+async function boot() {
+  const hash = window.location.hash || "";
+  if (!hash || !hash.startsWith("#bt1.")) {
+    renderMessage(
+      "Brak danych backtestu w linku",
+      "Ten adres wyświetla zewnętrzne statystyki wygenerowane przez GemTradera. Otwórz link z przycisku „Zewnętrzne statystyki” w panelu lub z raportu na Discordzie.",
+      `<p style="margin-top:12px;">Oczekiwany format adresu: <code>#bt1.&lt;token&gt;</code></p>`
+    );
+    return;
+  }
+  try {
+    renderMessage("Wczytuję podsumowanie…", "Dekodowanie skompresowanych statystyk lokalnie w przeglądarce.");
+    APP_DATA = await decodeHash(hash);
+    UI_STATE.scope = "all";
+    UI_STATE.tab = "overview";
+    UI_STATE.calDay = null;
+    renderApp();
+  } catch (err) {
+    renderMessage("Nie udało się odczytać statystyk", err && err.message ? err.message : String(err));
+  }
+}
+
+document.getElementById("btnCopyLink").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    showToast("Link skopiowany do schowka ✓");
+  } catch {
+    showToast("Nie udało się skopiować linku — skopiuj z paska adresu");
+  }
+};
+document.getElementById("btnPrint").onclick = () => window.print();
+window.addEventListener("hashchange", boot);
+boot();
+</script>
+</body>
+</html>
