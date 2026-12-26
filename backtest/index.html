@@ -30,7 +30,7 @@
     --sans: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Inter, sans-serif;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { min-height: 100%; background: var(--bg); color: var(--text); font: 13.5px/1.5 var(--sans); }
+  html, body { min-height: 100%; max-width: 100%; overflow-x: clip; background: var(--bg); color: var(--text); font: 13.5px/1.5 var(--sans); }
   body {
     background:
       radial-gradient(circle at 8% 0, rgba(52,211,153,.07), transparent 30rem),
@@ -47,13 +47,13 @@
 
   /* Topbar */
   .topbar {
-    position: sticky; top: 0; z-index: 30;
+    position: sticky; top: 0; z-index: 30; max-width: 100%;
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     padding: 10px 18px;
     background: rgba(38,37,34,.92); backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border);
   }
-  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; max-width: 100%; }
   .brandMark {
     width: 28px; height: 28px; border-radius: 8px;
     background: var(--accent); color: #fffdf7;
@@ -91,7 +91,7 @@
   .btn svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
   /* Container */
-  .wrap { max-width: 1420px; margin: 0 auto; padding: 18px 18px 48px; display: flex; flex-direction: column; gap: 16px; }
+  .wrap { max-width: 1420px; width: 100%; margin: 0 auto; padding: 18px 18px 48px; display: flex; flex-direction: column; gap: 16px; }
 
   /* Empty / Error state */
   .stateCard {
@@ -109,10 +109,12 @@
   /* Hero */
   .btSumHeroBar {
     display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;
+    max-width: 100%;
     padding: 18px 20px; border-radius: 16px;
     background: linear-gradient(135deg, rgba(52,211,153,.09), rgba(217,119,87,.05) 55%, transparent), var(--panel);
     border: 1px solid var(--border);
   }
+  .btSumHeroBar > div { min-width: 0; max-width: 100%; }
   .btSumHeroBar.loss {
     background: linear-gradient(135deg, rgba(239,83,80,.10), rgba(217,119,87,.05) 55%, transparent), var(--panel);
   }
@@ -120,7 +122,7 @@
     background: linear-gradient(135deg, rgba(156,107,255,.11), rgba(56,189,248,.05) 55%, transparent), var(--panel);
   }
   .btSumHeroTitleRow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .btSumHeroTitleRow h1 { font-size: clamp(20px, 2.6vw, 27px); letter-spacing: -.02em; line-height: 1.15; }
+  .btSumHeroTitleRow h1 { font-size: clamp(20px, 2.6vw, 27px); letter-spacing: -.02em; line-height: 1.15; overflow-wrap: anywhere; }
   .btSumHeroMeta { display: flex; flex-wrap: wrap; gap: 7px 14px; margin-top: 7px; color: var(--muted); font-size: 12.5px; }
   .btSumHeroMeta b { color: var(--text); }
   .btSumHeroRight { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
@@ -187,7 +189,7 @@
   .btSumCharts.single { grid-template-columns: minmax(0, 1fr); }
   .btChartCard {
     background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
-    padding: 14px 16px 12px; min-width: 0; display: flex; flex-direction: column; gap: 8px;
+    padding: 14px 16px 12px; min-width: 0; max-width: 100%; display: flex; flex-direction: column; gap: 8px;
   }
   .btChartCardHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
   .btChartHeadLeft, .btChartHeadRight { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -235,7 +237,7 @@
 
   /* Tables */
   .sectionCard {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; max-width: 100%;
   }
   .sectionHead {
     display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
@@ -304,7 +306,7 @@
   .btCalStatLabel { font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--dim); font-weight: 700; }
   .btCalStatVal { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
   .btCalMonthCard {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; max-width: 100%;
   }
   .btCalMonthHead {
     display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
@@ -398,13 +400,30 @@
     .btCalStatsBar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
   @media (max-width: 760px) {
-    .topbar { padding: 9px 12px; flex-wrap: wrap; }
+    .topbar { padding: 9px 12px; flex-direction: column; align-items: stretch; gap: 8px; max-width: 100%; }
+    .brand { width: 100%; max-width: 100%; }
+    .topActions {
+      width: 100%; max-width: 100%; min-width: 0;
+      flex-wrap: nowrap; justify-content: flex-start;
+      overflow-x: auto; overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .topActions::-webkit-scrollbar { display: none; }
+    .topActions > * { flex: 0 0 auto; }
     .wrap { padding: 12px 10px 36px; }
+    .btSumNavRow > * { max-width: 100%; min-width: 0; }
+    .btSumScopeTabs, .btSumFilterTabs {
+      flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+      -webkit-overflow-scrolling: touch; scrollbar-width: none; max-width: 100%;
+    }
+    .btSumScopeTabs::-webkit-scrollbar, .btSumFilterTabs::-webkit-scrollbar { display: none; }
     .btQuickMetrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .btSumCharts { grid-template-columns: minmax(0, 1fr); }
     .btCalStatsBar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .btCalGrid { gap: 4px; }
-    .btCalDay { min-height: 58px; padding: 5px; }
+    .btCalDay { min-height: 58px; padding: 5px; min-width: 0; overflow: hidden; }
     .btCalDayPnl { font-size: 10px; }
     .ddSliderGrid, .modalStats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .btSumHeroRight { align-items: flex-start; text-align: left; }
