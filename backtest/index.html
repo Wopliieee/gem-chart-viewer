@@ -159,6 +159,7 @@
   .btQuickMetric small { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .btQuickMetric.pos strong { color: var(--green-bright); }
   .btQuickMetric.neg strong { color: var(--red); }
+  .btQuickMetric.warn strong { color: var(--gold); }
 
   /* Tabs / Scope row */
   .btSumNavRow {
@@ -1314,6 +1315,24 @@ function renderApp() {
     ? `<div class="tierNotice">ℹ️ Tryb skompresowany (poziom ${D.tier}) — aby zmieścić cały backtest w linku Discorda, lista pojedynczych transakcji została zagregowana do dni kalendarzowych (statystyki, wykresy i Journal kalendarzowy są zachowane).</div>`
     : (D.tier === 2 ? `<div class="tierNotice">ℹ️ Seria M1 została inteligentnie spróbkowana (z zachowaniem globalnych ekstremów i zdarzeń ryzyka), aby link mieścił się w limicie.</div>` : "");
 
+  const fmtSigned = (v, dec = 2) => {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return "—";
+    const s = num(Math.abs(n), dec);
+    return n > 0 ? `+${s}` : (n < 0 ? `-${s}` : s);
+  };
+  const kpiTp = scopedSt.tp || 0;
+  const kpiSl = scopedSt.sl || 0;
+  const kpiBe = scopedSt.be || 0;
+  const kpiEntries = kpiTp + kpiSl + kpiBe;
+  const kpiWrTone = scopedSt.wr == null ? "" : (scopedSt.wr >= 50 ? "pos" : "warn");
+  const kpiDd = useM1
+    ? ["Maks. Equity DD", `-${num(Math.abs(Number(D.eqMeta.dd || 0)), 2)}%`, "neg", `od startu: -${num(Math.abs(Number(D.eqMeta.tdd || 0)), 2)}%`]
+    : ["Maks. DD salda", `${num(scopedSim.maxDdPct, 2)}%`, "neg", "poniżej startu"];
+  const kpiDailyDd = useM1
+    ? ["Dzienny DD (M1)", `-${num(Math.abs(Number(D.eqMeta.ddd || 0)), 2)}%`, "neg", D.eqMeta.mdl ? `limit: ${num(D.eqMeta.mdl, 1)}%` : "bez limitu"]
+    : ["Dzienny DD salda", `${num(scopedSim.maxDailyDdPct, 2)}%`, "neg", "reset FTMO"];
+
   /* 6 KPI */
   const kpis = D.isStructures ? [
     ["Analizy", scopedSt.runs || 0, "", `${isPort ? D.symbols.length : 1} instr.`],
@@ -1322,22 +1341,15 @@ function renderApp() {
     ["WAIT / HOLD", `${scopedSt.wait || 0} / ${scopedSt.hold || 0}`, "", `${scopedSt.runs ? Math.round(((scopedSt.wait || 0) / scopedSt.runs) * 100) : 0}% analiz`],
     ["TP / SL / BE", `${scopedSt.tp || 0} / ${scopedSt.sl || 0} / ${scopedSt.be || 0}`, "", `anul.: ${scopedSt.can || 0}`],
     ["Średnia jakość", scopedSt.cf != null ? `${scopedSt.cf}%` : "—", "", "ocena modelu"],
-  ] : useM1 ? [
-    ["Profit netto", `${scopedSim.profit >= 0 ? "+" : ""}${num(scopedSim.profit)}${cs}`, scopedSim.profit >= 0 ? "pos" : "neg", `${cur}${num(scopedSim.initial)} → ${cur}${num(scopedSim.final)}`],
-    ["Wynik R", `${scopedSt.trr ?? 0} R`, (scopedSt.trr || 0) >= 0 ? "pos" : "neg", `TP ${scopedSt.tp || 0} · SL ${scopedSt.sl || 0} · BE ${scopedSt.be || 0}`],
-    ["Maks. Equity DD", `-${D.eqMeta.dd ?? 0}%`, "neg", `Od startu: -${D.eqMeta.tdd ?? 0}%`],
-    ["Dzienny Equity DD", `-${D.eqMeta.ddd ?? 0}%`, "neg", D.eqMeta.mdl ? `Limit FTMO: ${D.eqMeta.mdl}%` : "bez limitu"],
-    ["Ochrony / Margin", `${D.eqMeta.ddg ?? 0} / ${(D.eqMeta.mr || 0) + (D.eqMeta.mso || 0)}`, ((D.eqMeta.ddg || 0) + (D.eqMeta.mr || 0) + (D.eqMeta.mso || 0)) > 0 ? "neg" : "", `Maks. margin: ${cur}${num(D.eqMeta.mm ?? 0)}`],
-    ["Wejścia / Winrate", `${scopedSt.tr ?? scopedSt.trades ?? 0} · ${scopedSt.wr ?? "—"}%`, "", `${scopedSt.runs || 0} analiz · ${scopedSt.wait || 0} WAIT`],
   ] : [
-    ["Profit netto", `${scopedSim.profit >= 0 ? "+" : ""}${num(scopedSim.profit)}${cs}`, scopedSim.profit >= 0 ? "pos" : "neg", `${cur}${num(scopedSim.initial)} → ${cur}${num(scopedSim.final)}`],
-    ["Wynik R", `${scopedSt.trr ?? 0} R`, (scopedSt.trr || 0) >= 0 ? "pos" : "neg", `TP ${scopedSt.tp || 0} · SL ${scopedSt.sl || 0} · BE ${scopedSt.be || 0}`],
-    ["Maks. DD salda", `${scopedSim.maxDdPct}%`, "neg", "poniżej startu"],
-    ["Dzienny DD salda", `${scopedSim.maxDailyDdPct}%`, "neg", "dzienny FTMO"],
-    ["Skuteczność TP/SL", `${scopedSt.wr ?? "—"}%`, "", "bez BE w mianowniku"],
-    ["Wejścia", scopedSt.tr ?? scopedSt.trades ?? 0, "", `${scopedSt.runs || 0} analiz · ${scopedSt.wait || 0} WAIT`],
+    ["Kapitał końcowy", `${num(scopedSim.final, 2)}${cs}`, "", `start: ${num(scopedSim.initial, 0)}${cs}`],
+    ["Wynik R", `${fmtSigned(scopedSt.trr ?? 0, 2)} R`, (scopedSt.trr || 0) >= 0 ? "pos" : "neg", scopedSt.ar != null && Number.isFinite(Number(scopedSt.ar)) ? `śr. ${fmtSigned(scopedSt.ar, 2)}R` : "brak wejść"],
+    ["Winrate", scopedSt.wr != null ? `${scopedSt.wr}%` : "—", kpiWrTone, `TP ${kpiTp} · SL ${kpiSl} · BE ${kpiBe} · E ${kpiEntries}`],
+    kpiDd,
+    kpiDailyDd,
+    ["BUY / SELL / WAIT", `${scopedSt.buy || 0} / ${scopedSt.sell || 0} / ${scopedSt.wait || 0}`, "", `${scopedSt.runs || 0} analiz`],
   ];
-  const kpiHtml = `<section class="btQuickMetrics">${kpis.map(([l, v, tone, sub]) => `<div class="btQuickMetric ${tone}"><span>${esc(l)}</span><strong>${esc(String(v))}</strong><small>${esc(String(sub))}</small></div>`).join("")}</section>`;
+  const kpiHtml = `<section class="btQuickMetrics">${kpis.map(([l, v, tone, sub]) => `<div class="btQuickMetric ${tone}"><span>${esc(l)}</span><strong title="${esc(String(v))}">${esc(String(v))}</strong><small title="${esc(String(sub))}">${esc(String(sub))}</small></div>`).join("")}</section>`;
 
   /* Tabs & Scope */
   const calCount = D.trades.length ? scopeTrades.length : (isPort ? D.calBuckets.reduce((s, b) => s + b.tp + b.sl + b.be + b.other, 0) : (scopedSt.trades || 0));
